@@ -16,6 +16,14 @@ Last updated: 27 December 2026
 
 You can delete saved signatures and certificates in the app.
 
+## Support and our website
+
+If you email support@latchpdf.com, we see your address and whatever you send, and use it only to help you. Please don't
+send private documents or passwords. To have your emails deleted, just ask.
+
+latchpdf.com has no cookies, analytics or tracking. The company that hosts it handles visitors' IP addresses to deliver
+the pages and keep the site secure.
+
 ## Apple and GitHub
 
 If you get LatchPDF from the App Store, Apple handles the download and may share crash reports and usage
