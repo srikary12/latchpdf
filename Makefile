@@ -9,7 +9,7 @@ $(error PREFIX is empty; leave it out to use /Applications)
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help build test install uninstall dmg clean check-tools check-closed
+.PHONY: help build test install uninstall dmg appstore clean check-tools check-closed
 
 help:
 	@echo "make install     build LatchPDF and install it in $(PREFIX)"
@@ -17,6 +17,7 @@ help:
 	@echo "make build       build it in this folder only"
 	@echo "make test        run the tests"
 	@echo "make dmg         package a download in dist/ (see docs/RELEASING.md)"
+	@echo "make appstore    package it for the Mac App Store (see docs/APPSTORE.md)"
 	@echo "make clean       delete the built app from this folder"
 
 check-tools:
@@ -47,6 +48,9 @@ uninstall: check-closed
 
 dmg: check-tools
 	@./release.sh
+
+appstore: check-tools
+	@./appstore.sh
 
 clean:
 	@rm -rf "$(APP)" dist
