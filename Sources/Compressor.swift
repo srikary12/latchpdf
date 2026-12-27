@@ -463,7 +463,10 @@ final class PDFRewriter {
         var table = Data([0, 0, 0, 0, 0, 0, 255, 255])
         for n in 1...next {
             guard let p = places[n] else { throw PDFFileError.damaged }
-            table.append(contentsOf: [p.kind] + [32, 24, 16, 8, 0].map { UInt8(p.a >> $0 & 255) } + [UInt8(p.b >> 8 & 255), UInt8(p.b & 255)])
+            table.append(p.kind)
+            for shift in [32, 24, 16, 8, 0] { table.append(UInt8(p.a >> shift & 255)) }
+            table.append(UInt8(p.b >> 8 & 255))
+            table.append(UInt8(p.b & 255))
         }
         trailer["Size"] = .int(next + 1)
         trailer["W"] = .array([.int(1), .int(5), .int(2)])
