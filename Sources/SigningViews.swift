@@ -69,7 +69,7 @@ struct SigningOptions: View {
 
     private func label(_ i: SigningIdentity) -> String {
         switch i.source {
-        case .own: return "\(i.info.name) (made in PDF Desk)"
+        case .own: return "\(i.info.name) (made in LatchPDF)"
         case .keychain: return "\(i.info.name) (keychain)"
         case .file: return "\(i.info.name) (file)"
         }
@@ -81,7 +81,7 @@ struct SigningOptions: View {
             : "Issued by \(i.info.issuerName)."
     }
 
-    /// Post-quantum keys are made in PDF Desk, so signing with only that key would drop an authority's
+    /// Post-quantum keys are made in LatchPDF, so signing with only that key would drop an authority's
     /// confirmation of who you are.
     private var kinds: [SigningChoice.Kind] { current?.source == .own ? SigningChoice.Kind.allCases : [.standard, .hybrid] }
 
@@ -96,7 +96,7 @@ struct SigningOptions: View {
     private func explain(_ k: SigningChoice.Kind) -> String {
         switch k {
         case .standard: return "Made for today’s PDF apps. A future quantum computer could forge it."
-        case .hybrid: return "Made for today’s PDF apps, plus an ML-DSA-65 signature designed to withstand quantum computers. For now, PDF Desk checks that part and other apps ignore it. Experimental."
+        case .hybrid: return "Made for today’s PDF apps, plus an ML-DSA-65 signature designed to withstand quantum computers. For now, LatchPDF checks that part and other apps ignore it. Experimental."
         case .postQuantum: return "Signs with ML-DSA-65 alone. Most PDF apps can’t check it yet and may call it invalid. Experimental."
         }
     }
@@ -150,7 +150,7 @@ private struct CertificatePasswordSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Open Certificate File").font(.headline)
-            Text("It’s available until you quit PDF Desk. Nothing is saved.").foregroundStyle(.secondary)
+            Text("It’s available until you quit LatchPDF. Nothing is saved.").foregroundStyle(.secondary)
             SecureField("Password", text: $password)
             if let problem { Text(problem).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
             HStack {

@@ -1,6 +1,6 @@
 # Making a download
 
-`make dmg` packages PDF Desk as a `.dmg` in `dist/` that runs on both Apple silicon and Intel Macs.
+`make dmg` packages LatchPDF as a `.dmg` in `dist/` that runs on both Apple silicon and Intel Macs.
 
 Without an Apple certificate it makes a **test copy**. That's useful for checking the packaging, but macOS
 blocks it on other Macs, so don't publish it.
@@ -24,7 +24,7 @@ You need a paid Apple Developer account and Xcode.
    saved in your keychain.
 
    ```bash
-   xcrun notarytool store-credentials pdf-desk
+   xcrun notarytool store-credentials latchpdf
    ```
 
    Your Team ID is the code in brackets at the end of the certificate's name.
@@ -40,21 +40,22 @@ You need a paid Apple Developer account and Xcode.
 
    It builds the app, signs it, waits for Apple to approve it, then checks the finished file. If Apple says
    no, it prints the reasons and stops.
-3. Try the `.dmg` on a Mac that has never had PDF Desk. Download it through a browser, because macOS only
+3. Try the `.dmg` on a Mac that has never had LatchPDF. Download it through a browser, because macOS only
    runs its checks on downloaded files. It should open after one "downloaded from the internet" question.
 
 ## The app's ID
 
-Downloads use `io.github.srikary12.pdfdesk`, and copies built with `make install` use `local.pdfdesk.app`.
-macOS treats them as different apps, so each has its own saved signatures and certificates.
+Downloads use `com.latchpdf.app`, and copies built with `make install` use `local.pdfdesk.app`.
+macOS treats them as different apps, so each has its own saved signatures and certificates. The second ID
+comes from the app's old name, PDF Desk. It stays, so that updating doesn't hide what people have saved.
 
 **Never change the download's ID after publishing it.** Everyone's saved signatures and certificates would
 seem to disappear.
 
-To move yours from a built copy to the download, quit PDF Desk, open the download once and quit it again.
+To move yours from a built copy to the download, quit LatchPDF, open the download once and quit it again.
 Then run this, and allow Terminal to access the other app's data if macOS asks. It won't replace anything
 that's already there.
 
 ```bash
-cp -Rnp ~/Library/Containers/local.pdfdesk.app/Data/Library/"Application Support"/{Signatures,Certificates} ~/Library/Containers/io.github.srikary12.pdfdesk/Data/Library/"Application Support"/
+cp -Rnp ~/Library/Containers/local.pdfdesk.app/Data/Library/"Application Support"/{Signatures,Certificates} ~/Library/Containers/com.latchpdf.app/Data/Library/"Application Support"/
 ```

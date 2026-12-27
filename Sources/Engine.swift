@@ -215,7 +215,7 @@ private final class MarkupAnnotation: PDFAnnotation {
 
 enum PDFEngine {
     /// PDFKit documents aren't safe to use from several threads, so all work goes through here.
-    static let queue = DispatchQueue(label: "pdfdesk.engine", qos: .userInitiated)
+    static let queue = DispatchQueue(label: "latchpdf.engine", qos: .userInitiated)
 
     static func run<T>(_ work: @escaping () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { c in

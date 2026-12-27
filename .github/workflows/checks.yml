@@ -1,4 +1,4 @@
-# Builds and tests PDF Desk for every pull request, and again when it reaches main.
+# Builds and tests LatchPDF for every pull request, and again when it reaches main.
 name: Checks
 
 on:
@@ -39,14 +39,14 @@ jobs:
         run: make build
       - name: Check the app can't go online
         run: |
-          codesign --verify --strict "PDF Desk.app"
-          codesign -d --entitlements - --xml "PDF Desk.app" > entitlements.plist
+          codesign --verify --strict "LatchPDF.app"
+          codesign -d --entitlements - --xml "LatchPDF.app" > entitlements.plist
           plutil -p entitlements.plist
           grep -q "com.apple.security.app-sandbox" entitlements.plist
           if grep -q "com.apple.security.network" entitlements.plist; then echo "The app asks for network access"; exit 1; fi
       - name: Check the app opens
         run: |
-          "PDF Desk.app/Contents/MacOS/PDFDesk" & app=$!
+          "LatchPDF.app/Contents/MacOS/LatchPDF" & app=$!
           sleep 10
           kill -0 $app
           kill $app
@@ -85,9 +85,9 @@ jobs:
           name: test-copy
       - run: |
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk" ./*.dmg
-          ditto "$RUNNER_TEMP/disk/PDF Desk.app" "$RUNNER_TEMP/PDF Desk.app"
-          codesign --verify --strict --deep "$RUNNER_TEMP/PDF Desk.app"
-          "$RUNNER_TEMP/PDF Desk.app/Contents/MacOS/PDFDesk" & app=$!
+          ditto "$RUNNER_TEMP/disk/LatchPDF.app" "$RUNNER_TEMP/LatchPDF.app"
+          codesign --verify --strict --deep "$RUNNER_TEMP/LatchPDF.app"
+          "$RUNNER_TEMP/LatchPDF.app/Contents/MacOS/LatchPDF" & app=$!
           sleep 10
           kill -0 $app
           kill $app

@@ -1,6 +1,6 @@
-# Testing PDF Desk by hand
+# Testing LatchPDF by hand
 
-How to set up PDF Desk on a Mac and check everything it does. Allow about an hour. Use only the sample
+How to set up LatchPDF on a Mac and check everything it does. Allow about an hour. Use only the sample
 files below, never real documents, so you can safely share anything that goes wrong.
 
 Steps marked **★** haven't been tried by hand yet, only by automated tests or not at all. If you're short
@@ -31,10 +31,10 @@ It also helps to have the free [Adobe Acrobat Reader](https://get.adobe.com/read
 2. Download the code, build the app and put it in Applications. This usually takes under a minute.
 
    ```bash
-   git clone https://github.com/srikary12/pdf-desk.git && cd pdf-desk && make install
+   git clone https://github.com/srikary12/latchpdf.git && cd latchpdf && make install
    ```
 
-   It should end with `Installed: /Applications/PDF Desk.app`.
+   It should end with `Installed: /Applications/LatchPDF.app`.
 
 3. Run the automated tests. The last line should be `ALL PASSED`.
 
@@ -42,18 +42,18 @@ It also helps to have the free [Adobe Acrobat Reader](https://get.adobe.com/read
    make test
    ```
 
-4. Open **PDF Desk** from Applications. It should open without a security warning and show four tabs:
+4. Open **LatchPDF** from Applications. It should open without a security warning and show four tabs:
    **Unlock**, **Merge & Edit**, **Sign** and **Verify**.
 
 Keep this Terminal window open. If you need to come back to the folder later, use `cd` to get there first.
 
 ## 3. Make the sample files
 
-Paste this whole block into Terminal. It creates a folder called **PDF Desk test** on your desktop.
+Paste this whole block into Terminal. It creates a folder called **LatchPDF test** on your desktop.
 
 ```bash
 (
-mkdir -p ~/Desktop/"PDF Desk test" && cd ~/Desktop/"PDF Desk test" || exit
+mkdir -p ~/Desktop/"LatchPDF test" && cd ~/Desktop/"LatchPDF test" || exit
 for p in 1 2 3; do printf 'Rental agreement, page %s\n\nTest account 1234 5678\n' $p; [ $p -lt 3 ] && printf '\f'; done > agreement.txt
 printf 'Invoice\n\nTotal due: 500\n' > invoice.txt
 for f in agreement invoice; do /usr/sbin/cupsfilter $f.txt > $f.pdf 2>/dev/null; rm $f.txt; done
@@ -131,7 +131,7 @@ This checks that you can do everything in one go without saving a copy at each s
 | 7.2 | Click **New Signature…**. Make one with **Draw** and another with **Type** | Both appear at the top right |
 | 7.3 | Click the page to place one. Drag it, then drag a corner | It moves, and resizes without stretching |
 | 7.4 | Click **Sign & Save…**. When it asks about a digital signature, leave **No** chosen and save as `visible.pdf` | The signature is in the right place in Preview |
-| 7.5 | Quit and reopen PDF Desk, then open `agreement.pdf` in **Sign** | Your saved signatures are still there |
+| 7.5 | Quit and reopen LatchPDF, then open `agreement.pdf` in **Sign** | Your saved signatures are still there |
 
 ### Digital signatures
 
@@ -157,7 +157,7 @@ the same file names. Ignore what the steps say about post-quantum, and skip 7.10
 This changes one byte in a copy of the signed file:
 
 ```bash
-cd ~/Desktop/"PDF Desk test" && cp hybrid.pdf changed.pdf && printf X | dd of=changed.pdf bs=1 seek=12 conv=notrunc 2>/dev/null; cd -
+cd ~/Desktop/"LatchPDF test" && cp hybrid.pdf changed.pdf && printf X | dd of=changed.pdf bs=1 seek=12 conv=notrunc 2>/dev/null; cd -
 ```
 
 | # | Do this | You should see |
@@ -172,7 +172,7 @@ cd ~/Desktop/"PDF Desk test" && cp hybrid.pdf changed.pdf && printf X | dd of=ch
 | --- | --- | --- |
 | 7.15 | Open `agreement.pdf` in **Sign**, click **Sign & Save…**, then **Use a .p12 File…**. Choose `certificate.p12` and type a wrong password | "That password doesn't open this file." |
 | 7.16 | Use `test1234`. Sign with **Hybrid** and save as `company-hybrid.pdf`. Repeat with **Standard** as `company-standard.pdf` | Both are green. **Post-quantum only** isn't offered for this certificate |
-| 7.17 | Quit and reopen PDF Desk. Open `company-hybrid.pdf` in **Verify** | Orange: "Signed as Test Company Signer, not confirmed" |
+| 7.17 | Quit and reopen LatchPDF. Open `company-hybrid.pdf` in **Verify** | Orange: "Signed as Test Company Signer, not confirmed" |
 | 7.18 | Click **Remember This Signer…**, then **Remember** | It turns green and says the post-quantum key matches the one on record |
 | 7.19 | Open `company-standard.pdf` in **Verify** | Orange: it says the post-quantum part you'd expect is missing |
 | 7.20 | Click **Forget This Signer** | It goes back to "not confirmed" |
@@ -196,18 +196,18 @@ Also open `hybrid.pdf` and `pq-only.pdf` in Preview. The pages should look norma
 | # | Do this | You should see |
 | --- | --- | --- |
 | 9.1 | Turn Wi-Fi off, then merge, sign and verify something | Everything works |
-| 9.2 | Run `codesign -d --entitlements - "/Applications/PDF Desk.app"` | It lists `app-sandbox` and `files.user-selected.read-write`, and nothing about `network` |
-| 9.3 | With PDF Desk open, run `make install` in the `pdf-desk` folder | It refuses and asks you to quit first |
+| 9.2 | Run `codesign -d --entitlements - "/Applications/LatchPDF.app"` | It lists `app-sandbox` and `files.user-selected.read-write`, and nothing about `network` |
+| 9.3 | With LatchPDF open, run `make install` in the `latchpdf` folder | It refuses and asks you to quit first |
 | 9.4 | Quit, then run `git pull && make install` | It installs. Your signatures and certificate are still there |
 
 ## 10. Report what you find
 
-[Open an issue](https://github.com/srikary12/pdf-desk/issues/new/choose) and choose **Report a problem**. It's
+[Open an issue](https://github.com/srikary12/latchpdf/issues/new/choose) and choose **Report a problem**. It's
 public, so attach only files made from the samples. Include:
 
 - the step number, what you did, what you expected and what happened
 - a screenshot, if you can see the problem
-- the output of this command, run in the `pdf-desk` folder:
+- the output of this command, run in the `latchpdf` folder:
 
 ```bash
 git log -1 --format='Version %h'; sw_vers -productVersion; sysctl -n machdep.cpu.brand_string; swiftc --version 2>/dev/null | head -1
@@ -216,12 +216,12 @@ git log -1 --format='Version %h'; sw_vers -productVersion; sysctl -n machdep.cpu
 If everything works, please say so, and mention which macOS version you used.
 
 These are known limits, so there's no need to report them: existing text in a PDF can't be edited in
-place, editing or merging a signed PDF removes its signature, and PDF Desk can't check whether a
+place, editing or merging a signed PDF removes its signature, and LatchPDF can't check whether a
 certificate has been cancelled because it never goes online.
 
 ## 11. Clean up
 
 1. In **Sign**, right-click each test signature and choose **Delete Signature…**.
 2. Open any PDF there, click **Sign & Save…**, choose `Test Person` and click **Delete…**.
-3. Quit PDF Desk and run `make uninstall`, if you don't want to keep it.
-4. Move the **PDF Desk test** folder to the Trash.
+3. Quit LatchPDF and run `make uninstall`, if you don't want to keep it.
+4. Move the **LatchPDF test** folder to the Trash.

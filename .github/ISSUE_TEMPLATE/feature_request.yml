@@ -1,5 +1,5 @@
 name: Suggest an idea
-description: Something you'd like PDF Desk to do
+description: Something you'd like LatchPDF to do
 labels: [enhancement]
 body:
   - type: textarea
@@ -17,5 +17,5 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like PDF Desk to do?
-      description: PDF Desk never goes online, so ideas that need the internet are unlikely to fit.
+      label: What would you like LatchPDF to do?
+      description: LatchPDF never goes online, so ideas that need the internet are unlikely to fit.

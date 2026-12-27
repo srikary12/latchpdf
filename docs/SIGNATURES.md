@@ -1,6 +1,6 @@
 # Signature format
 
-PDF Desk writes ordinary PDF signatures. A **Hybrid** signature adds one extra field that other software
+LatchPDF writes ordinary PDF signatures. A **Hybrid** signature adds one extra field that other software
 can ignore. This page is for anyone who wants to check or produce the same files.
 
 ## Standard signature
@@ -10,7 +10,7 @@ can ignore. This page is for anyone who wants to check or produce the same files
 | Filter / SubFilter | `Adobe.PPKLite` / `ETSI.CAdES.detached` |
 | Container | Detached CMS `SignedData` (RFC 5652) with one signer |
 | Digest | SHA-256 |
-| Algorithm | ECDSA P-256 for certificates made in PDF Desk; RSA (PKCS #1 v1.5) or ECDSA for others |
+| Algorithm | ECDSA P-256 for certificates made in LatchPDF; RSA (PKCS #1 v1.5) or ECDSA for others |
 | Signed attributes | content-type, message-digest, signing-certificate-v2 |
 
 It follows the PAdES baseline (B-B) structure but hasn't been run through a conformance checker. The
@@ -40,18 +40,18 @@ content is what the holder of that ML-DSA key signed. An attacker who can forge 
 could also leave the layer out, so for an unknown signer its absence is not evidence either way.
 
 The link between the ML-DSA key and a person rests on the standard signature, or on having recorded the
-ML-DSA certificate beforehand. PDF Desk records it when you remember a signer whose file has one. After
+ML-DSA certificate beforehand. LatchPDF records it when you remember a signer whose file has one. After
 that, a file from the same standard certificate with no layer, or with a different ML-DSA certificate,
 is shown as a warning. The recording is only as good as the standard signature on the day you made it.
 
-This is not a standard. When ISO defines post-quantum signatures for PDF, PDF Desk should adopt that.
+This is not a standard. When ISO defines post-quantum signatures for PDF, LatchPDF should adopt that.
 The IETF is also drafting composite signatures, which merge both algorithms into one. They aren't used
 here because apps that don't know them can't check any part of the signature.
 
 ## Post-quantum only
 
 The main signature is ML-DSA-65, following RFC 9882 as above, in an otherwise ordinary PDF signature.
-PDF Desk writes ML-DSA-65 and verifies ML-DSA-65 and ML-DSA-87.
+LatchPDF writes ML-DSA-65 and verifies ML-DSA-65 and ML-DSA-87.
 
 ### Checking it with OpenSSL 3.5 or later
 

@@ -40,7 +40,7 @@ struct SignaturePicker: View {
                 guard let s = deleting else { return }
                 do { try signatures.remove(s) } catch { store.message = error.localizedDescription }
             }
-        } message: { Text("It’s removed from PDF Desk for good. Pages you’ve already signed keep it.") }
+        } message: { Text("It’s removed from LatchPDF for good. Pages you’ve already signed keep it.") }
     }
 }
 

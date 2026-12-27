@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This page is public.** Don't attach private documents, passwords or certificates, and check screenshots for personal details. You can make safe sample files with the [testing guide](https://github.com/srikary12/pdf-desk/blob/main/docs/TESTING.md#3-make-the-sample-files).
+        **This page is public.** Don't attach private documents, passwords or certificates, and check screenshots for personal details. You can make safe sample files with the [testing guide](https://github.com/srikary12/latchpdf/blob/main/docs/TESTING.md#3-make-the-sample-files).
 
-        Found a way to fool Verify, or another security problem? Please [report it privately](https://github.com/srikary12/pdf-desk/security/advisories/new) instead.
+        Found a way to fool Verify, or another security problem? Please [report it privately](https://github.com/srikary12/latchpdf/security/advisories/new) instead.
   - type: dropdown
     id: area
     attributes:
@@ -50,8 +50,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version of PDF Desk
-      description: Run `git log -1 --format=%h` in the pdf-desk folder. If you can't, say roughly when you installed it.
+      label: Version of LatchPDF
+      description: Run `git log -1 --format=%h` in the latchpdf folder. If you can't, say roughly when you installed it.
       placeholder: 8d7dab7
     validations:
       required: true
