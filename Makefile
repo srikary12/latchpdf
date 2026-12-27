@@ -9,13 +9,14 @@ $(error PREFIX is empty; leave it out to use /Applications)
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help build test install uninstall clean check-tools check-closed
+.PHONY: help build test install uninstall dmg clean check-tools check-closed
 
 help:
 	@echo "make install     build PDF Desk and install it in $(PREFIX)"
 	@echo "make uninstall   remove it from $(PREFIX)"
 	@echo "make build       build it in this folder only"
 	@echo "make test        run the tests"
+	@echo "make dmg         package a download in dist/ (see docs/RELEASING.md)"
 	@echo "make clean       delete the built app from this folder"
 
 check-tools:
@@ -43,5 +44,8 @@ uninstall: check-closed
 	@rm -rf "$(PREFIX)/$(APP)"
 	@echo "Removed: $(PREFIX)/$(APP)"
 
+dmg: check-tools
+	@./release.sh
+
 clean:
-	@rm -rf "$(APP)"
+	@rm -rf "$(APP)" dist

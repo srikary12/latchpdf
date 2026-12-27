@@ -36,6 +36,7 @@ To update, quit PDF Desk, then run `git pull && make install`. To remove it, run
 
     make build   # builds "PDF Desk.app" in this folder
     make test    # runs the PDF engine tests
+    make dmg     # packages a download, see docs/RELEASING.md
 
 To check the app by hand, follow [docs/TESTING.md](docs/TESTING.md).
 

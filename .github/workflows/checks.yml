@@ -51,14 +51,55 @@ jobs:
           kill -0 $app
           kill $app
 
+  # Packages the download once, then opens that same file on other Macs, as people would.
+  package:
+    name: Package the download
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-copy
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 1
+
+  open:
+    name: Open the download on ${{ matrix.name }}
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS 15, runner: macos-15 }
+          - { name: macOS 26 (Intel), runner: macos-26-intel }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-copy
+      - run: |
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$RUNNER_TEMP/disk" ./*.dmg
+          ditto "$RUNNER_TEMP/disk/PDF Desk.app" "$RUNNER_TEMP/PDF Desk.app"
+          codesign --verify --strict --deep "$RUNNER_TEMP/PDF Desk.app"
+          "$RUNNER_TEMP/PDF Desk.app/Contents/MacOS/PDFDesk" & app=$!
+          sleep 10
+          kill -0 $app
+          kill $app
+
   # One result for branch protection to wait for, however the list above changes.
   all:
     name: All checks
     if: always()
-    needs: mac
+    needs: [mac, package, open]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULT" = success
+      - run: test "$RESULTS" = "success success success"
         env:
-          RESULT: ${{ needs.mac.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
