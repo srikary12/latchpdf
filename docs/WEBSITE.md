@@ -12,9 +12,17 @@ afterwards.
 
 ### Set up once
 
-1. In Cloudflare, open **Account API tokens** and choose **Create Token**. Under **Permission policies**, open
-   **Custom** and pick **Edit Cloudflare Workers**. Limit it to your account and `latchpdf.com`.
-2. In this repository on GitHub, open **Settings**, **Secrets and variables**, then **Actions**. Add two repository
+1. In Cloudflare, open **Account API tokens** and choose **Create Token**. Add two policies:
+
+   | Applies to | Permissions |
+   | --- | --- |
+   | **Entire Account** | **Workers Scripts: Edit** and **Account Settings: Read** |
+   | **Specified Domains**, `latchpdf.com` | **Workers Routes: Edit** |
+
+   If publishing stops with "No access to the specified resource", **Workers Scripts** is probably in the domain
+   policy instead of the account one. Note when the token expires, because publishing stops then.
+2. In Cloudflare, open `latchpdf.com`, then **SSL/TLS** and **Edge Certificates**. Turn on **Always Use HTTPS**.
+3. In this repository on GitHub, open **Settings**, **Secrets and variables**, then **Actions**. Add two repository
    secrets:
    - `CLOUDFLARE_API_TOKEN`: the token
    - `CLOUDFLARE_ACCOUNT_ID`: the account ID shown on Cloudflare's **Workers & Pages** page

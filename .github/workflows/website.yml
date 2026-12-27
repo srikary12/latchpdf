@@ -43,6 +43,7 @@ jobs:
         run: |
           for try in $(seq 20); do
             if curl --fail --silent --max-time 10 https://latchpdf.com/ | cmp --silent - site/index.html &&
+               curl --fail --silent --max-time 10 https://www.latchpdf.com/ | cmp --silent - site/index.html &&
                curl --fail --silent --max-time 10 https://latchpdf.com/support | grep --quiet support@latchpdf.com; then
               echo "latchpdf.com is up to date"; exit 0
             fi
