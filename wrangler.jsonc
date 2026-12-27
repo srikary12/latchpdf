@@ -1,0 +1,9 @@
+// Cloudflare settings for latchpdf.com, used by .github/workflows/website.yml. See docs/WEBSITE.md.
+{
+  "name": "latchpdf",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./site", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "latchpdf.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

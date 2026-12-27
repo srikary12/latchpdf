@@ -1,0 +1,51 @@
+# Publishes site/ to latchpdf.com when it changes on main. See docs/WEBSITE.md.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, wrangler.jsonc, .github/workflows/website.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a running deployment finish instead of stopping it halfway.
+concurrency:
+  group: website
+
+jobs:
+  deploy:
+    name: Publish latchpdf.com
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the download exists
+        run: |
+          link=$(grep -o 'https://[^"]*/LatchPDF.dmg' site/index.html | head -1)
+          curl --fail --silent --show-error --location --head --retry 3 --output /dev/null "$link" ||
+            { echo "::error::$link doesn't work. Publish the release first (docs/RELEASING.md)."; exit 1; }
+      - name: Publish
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] ||
+            { echo "::error::Add the two Cloudflare secrets first (docs/WEBSITE.md)."; exit 1; }
+          npx --yes wrangler@4.177.0 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      # A new domain can take a few minutes to get its certificate.
+      - name: Check the live site
+        run: |
+          for try in $(seq 20); do
+            if curl --fail --silent --max-time 10 https://latchpdf.com/ | cmp --silent - site/index.html &&
+               curl --fail --silent --max-time 10 https://latchpdf.com/support | grep --quiet support@latchpdf.com; then
+              echo "latchpdf.com is up to date"; exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Published, but latchpdf.com isn't showing the new pages yet."; exit 1
