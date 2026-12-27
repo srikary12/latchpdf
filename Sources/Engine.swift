@@ -177,13 +177,14 @@ struct PageItem: Identifiable {
 // MARK: - Engine
 
 enum PDFEngineError: LocalizedError {
-    case unreadable, wrongPassword, stillLocked, writeFailed, nothingToSave, passwordCharacters
+    case unreadable, wrongPassword, stillLocked, writeFailed, nothingToSave, passwordCharacters, cantCompress
     var errorDescription: String? {
         switch self {
         case .unreadable: return "This file couldn’t be read. It may be damaged or not a PDF."
         case .wrongPassword: return "That password doesn’t open this file."
         case .stillLocked: return "This file is still locked."
         case .writeFailed: return "The PDF couldn’t be created."
+        case .cantCompress: return "This PDF couldn’t be compressed without changing what’s in it, so nothing was saved."
         case .passwordCharacters: return "Use only plain English letters, numbers and symbols in the password. macOS can’t reliably protect PDFs with other characters."
         case .nothingToSave: return "There are no pages to save."
         }

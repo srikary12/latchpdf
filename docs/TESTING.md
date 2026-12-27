@@ -42,8 +42,8 @@ It also helps to have the free [Adobe Acrobat Reader](https://get.adobe.com/read
    make test
    ```
 
-4. Open **LatchPDF** from Applications. It should open without a security warning and show four tabs:
-   **Unlock**, **Merge & Edit**, **Sign** and **Verify**.
+4. Open **LatchPDF** from Applications. It should open without a security warning and show five tabs:
+   **Unlock**, **Merge & Edit**, **Compress**, **Sign** and **Verify**.
 
 Keep this Terminal window open. If you need to come back to the folder later, use `cd` to get there first.
 
@@ -58,6 +58,7 @@ for p in 1 2 3; do printf 'Rental agreement, page %s\n\nTest account 1234 5678\n
 printf 'Invoice\n\nTotal due: 500\n' > invoice.txt
 for f in agreement invoice; do /usr/sbin/cupsfilter $f.txt > $f.pdf 2>/dev/null; rm $f.txt; done
 sips -s format png invoice.pdf --out photo.png >/dev/null
+sips -z 3508 2480 photo.png --out big.png >/dev/null; sips -s format pdf big.png --out scan.pdf >/dev/null; rm big.png
 /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=Test Company Signer" -keyout key.pem -out cert.pem 2>/dev/null
 /usr/bin/openssl pkcs12 -export -inkey key.pem -in cert.pem -out certificate.p12 -passout pass:test1234
 rm key.pem cert.pem; ls
@@ -71,6 +72,7 @@ You should now have:
 | `agreement.pdf` | 3 pages |
 | `invoice.pdf` | 1 page |
 | `photo.png` | A picture of the invoice |
+| `scan.pdf` | A large scan of the invoice, for compressing |
 | `certificate.p12` | A test signing certificate. Its password is `test1234` |
 
 Save everything you make during testing in this folder too.
@@ -117,9 +119,23 @@ This checks that you can do everything in one go without saving a copy at each s
 | # | Do this | You should see |
 | --- | --- | --- |
 | 6.1 ★ | In **Unlock**, add `locked.pdf`, type the password, then choose **Unlock & Move To › Merge & Edit** | Its pages open there. No unlocked copy is saved |
-| 6.2 ★ | Add some text to a page, then go back to **All Pages** and click **Move to Sign** | The file opens in **Sign** with your text on it |
+| 6.2 ★ | Add some text to a page, then go back to **All Pages** and choose **Move To › Sign** | The file opens in **Sign** with your text on it |
 | 6.3 ★ | Choose **Move To › Merge & Edit** | It goes back, text included |
 | 6.4 ★ | Open `agreement.pdf` in **Verify**, then choose **Move To › Sign** | It opens in **Sign** |
+
+## 6a. Compress ★
+
+| # | Do this | You should see |
+| --- | --- | --- |
+| 6a.1 ★ | Drag `scan.pdf` onto the **Compress** tab's page | A preview and the new size, with **Balanced** chosen |
+| 6a.2 ★ | Click **High quality**, **Balanced** and **Small file** in turn | The size and the preview update each time |
+| 6a.3 ★ | Zoom in on the words, then switch between **Original** and **Compressed** | Both show the same spot, so you can compare them |
+| 6a.4 ★ | Choose **Choose a size** and type `50` KB | It ends up at 50 KB or less |
+| 6a.5 ★ | Type `1` KB | It says it can't get that small, and shows the smallest it can make |
+| 6a.6 ★ | Clear the box | It asks for a size, and **Save…** is greyed out |
+| 6a.7 ★ | Go back to **Balanced**, click **Save…** and open the new file in Preview | It looks right, and Finder shows about the size LatchPDF gave. `scan.pdf` hasn't changed |
+| 6a.8 ★ | In **Merge & Edit**, add `agreement.pdf`, type something on a page, then choose **Move To › Compress**. Close the file with its ✕ | It warns that your changes aren't saved |
+| 6a.9 ★ | Open `locked.pdf` in **Compress** | It says the file is protected and offers **Go to Unlock** |
 
 ## 7. Sign and verify
 

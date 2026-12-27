@@ -35,8 +35,8 @@ struct PagesView: View {
                     .help("Rotate selected pages right").disabled(store.selection.isEmpty)
                 Button { store.deleteSelection() } label: { Label("Remove", systemImage: "trash") }
                     .help("Remove selected pages").disabled(store.selection.isEmpty)
-                Button("Move to Sign") { store.movePagesToSign(Set(store.pages.map(\.id))) }
-                    .help("Continue in the Sign tab with all of these pages").disabled(store.pages.isEmpty || store.busy)
+                MoveMenu(targets: [.compress, .sign]) { store.movePages(Set(store.pages.map(\.id)), to: $0) }
+                    .help("Continue in another tab with all of these pages").disabled(store.pages.isEmpty || store.busy)
                 Button("Save PDF…") { store.startSaving() }.disabled(store.pages.isEmpty)
             }
         }
@@ -65,7 +65,8 @@ struct PagesView: View {
                     }
                     .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
                     .contextMenu {
-                        Button("Move to Sign") { store.movePagesToSign(Set(ids)) }
+                        Button("Move to Compress") { store.movePages(Set(ids), to: .compress) }
+                        Button("Move to Sign") { store.movePages(Set(ids), to: .sign) }
                         Divider()
                         Button("Move to Start") { store.move(ids, to: 0) }
                         Button("Move to End") { store.move(ids, to: store.pages.count) }

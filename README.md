@@ -1,11 +1,14 @@
 # LatchPDF
 
-A Mac app that unlocks, merges and edits PDFs entirely on your Mac. It used to be called PDF Desk.
+A Mac app that unlocks, merges, edits, compresses and signs PDFs entirely on your Mac. It used to be called PDF Desk.
 
 - **Unlock**: drop in locked PDFs, type the password you know, save copies that open without one.
 - **Merge & Edit**: drop in PDFs or images, drag pages into order, rotate or remove them, and
   double-click a page to add text, sign, draw, highlight, redact or erase. Save as one PDF,
   optionally with a password.
+
+- **Compress**: pick a quality, or type the size you need, such as 500 KB. Compare the result with the
+  original before you save. Text, links and forms are kept; only pictures and scans lose detail.
 
 - **Sign**: draw, type or import your signature once, then click to place it on any page. Add a
   certificate-based digital signature too, with optional post-quantum protection. Signatures are
@@ -61,7 +64,9 @@ private documents. For security problems, use the private option on that page.
 - Pages with redacted or erased areas are saved as images, so their text can't be selected.
 - The Sign tool places a picture of your signature, which someone with a PDF editor could copy. For
   proof that a file hasn't changed, add a digital signature as well.
-- Editing, merging or unlocking a PDF removes its digital signatures. Signing it again in the
+- Compressing can't always reach a very small size, because it never removes text or pages. It converts the
+  pictures it shrinks to screen colours (RGB), so keep the original for professional printing.
+- Editing, merging, compressing or unlocking a PDF removes its digital signatures. Signing it again in the
   Sign tab doesn't, as long as you don't place anything on its pages.
 - New passwords must use plain English letters, numbers and symbols.
 
