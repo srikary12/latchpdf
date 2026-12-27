@@ -18,6 +18,7 @@ without saving a copy at each step.
 
 Originals are only changed if you choose to save over them. The app is sandboxed without network
 permission (`Resources/LatchPDF.entitlements`), so macOS blocks it from going online.
+See the [privacy policy](PRIVACY.md).
 
 ## Install
 
@@ -37,6 +38,7 @@ To update, quit LatchPDF, then run `git pull && make install`. To remove it, run
     make build   # builds "LatchPDF.app" in this folder
     make test    # runs the PDF engine tests
     make dmg     # packages a download, see docs/RELEASING.md
+    make appstore # packages it for the Mac App Store, see docs/APPSTORE.md
 
 To check the app by hand, follow [docs/TESTING.md](docs/TESTING.md).
 
