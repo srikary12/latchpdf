@@ -20,7 +20,8 @@ A Mac app that unlocks, merges, edits, compresses and signs PDFs entirely on you
 without saving a copy at each step.
 
 Originals are only changed if you choose to save over them. The app is sandboxed without network
-permission (`Resources/LatchPDF.entitlements`), so macOS blocks it from going online.
+permission (`Resources/LatchPDF.entitlements`), so macOS blocks it from going online. The website's download also
+includes [Sparkle](https://sparkle-project.org), whose separate programs fetch new versions.
 See the [privacy policy](PRIVACY.md).
 
 ## Install
@@ -97,7 +98,7 @@ file from them leaves that part out or uses a different key.
 PDF standards don't define it yet; the hybrid format is open and documented in
 [docs/SIGNATURES.md](docs/SIGNATURES.md).
 
-Because the app never goes online, it can't check whether a certificate has been revoked or add a
+Because the app can't go online, it can't check whether a certificate has been revoked or add a
 trusted timestamp. Signing times come from the signer's own clock. This code hasn't had an independent
 security review, so don't rely on it alone where a signature has legal or financial consequences.
 

@@ -4,7 +4,8 @@ The website is the plain files in `site/`, with nothing to build. Cloudflare hos
 
 ## Publishing
 
-Merging a change to `site/` into `main` publishes it. To publish again without a change, open **Actions** on GitHub,
+Merging a change to `site/` into `main` publishes it. So does publishing a release on GitHub, which puts the new
+version number on the updates page and tells existing copies about it. To publish again without a change, open **Actions** on GitHub,
 choose **Website**, then **Run workflow**. It stops if the download link doesn't work, and checks the live site
 afterwards.
 

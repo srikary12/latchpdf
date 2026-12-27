@@ -30,6 +30,7 @@ struct LatchPDFApp: App {
                 Button("Redo") { if let t = typing { t.undoManager?.redo() } else { store.redo() } }
                     .keyboardShortcut("z", modifiers: [.command, .shift])
             }
+            UpdateCommands()
         }
     }
 
@@ -38,6 +39,12 @@ struct LatchPDFApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        #if SPARKLE
+        _ = Updates.shared      // starts automatic checks, if they're turned on
+        #endif
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         Store.shared.receive(urls.filter(\.isFileURL))
     }
