@@ -4,9 +4,9 @@ Last updated: 27 December 2026
 
 **LatchPDF doesn't collect any information about you or your documents.**
 
-- **Your documents stay on your Mac.** They're never uploaded. The app has no permission to use the
+- **Your documents stay on your Mac.** They're never uploaded. The app that opens them has no permission to use the
   internet, so macOS blocks it from going online.
-- **There are no accounts, ads, analytics or tracking.** The app contains no third-party code.
+- **There are no accounts, ads, analytics or tracking.** The only code from someone else is the updater described below.
 - **What the app saves:** signatures you create, certificates you create, and details of signers you choose to
   remember. These stay in the app's own folder on your Mac. The private keys of certificates you create are
   protected by your Mac's Secure Enclave. If you back up your Mac, your backups may include this folder.
@@ -23,6 +23,18 @@ send private documents or passwords. To have your emails deleted, just ask.
 
 latchpdf.com has no cookies, analytics or tracking. The company that hosts it handles visitors' IP addresses to deliver
 the pages and keep the site secure.
+
+## Updates
+
+Apple updates the App Store version, which contains no updater and no third-party code.
+
+Newer versions from our website include [Sparkle](https://sparkle-project.org), a widely used open source updater. It
+runs its own small programs, separate from the app that opens your documents. They ask latchpdf.com whether there's a new
+version, and download it from GitHub if you agree. Like any download, that shows those sites your IP address, along with
+which version of LatchPDF you have. Nothing about your documents is included.
+
+It checks by itself only if you say yes when it asks. You can change that at any time in the **LatchPDF** menu, or never
+use it and download new versions yourself.
 
 ## Apple and GitHub
 

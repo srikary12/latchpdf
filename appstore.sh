@@ -74,6 +74,9 @@ packed=$(find "$work/unpacked" -name LatchPDF.app -type d | head -1)
 codesign --verify --strict --deep "$packed"
 lipo "$packed/Contents/MacOS/LatchPDF" -verify_arch arm64 x86_64
 nm "$packed/Contents/MacOS/LatchPDF" | grep MLDSA65 >/dev/null || { echo "Post-quantum signing is missing. Update Xcode."; exit 1; }
+# Apple doesn't allow App Store apps to update themselves.
+if [[ -e "$packed/Contents/Frameworks" ]] || plutil -extract SUFeedURL raw "$packed/Contents/Info.plist" >/dev/null 2>&1; then
+  echo "The updater mustn't be in the App Store version."; exit 1; fi
 found=$(codesign -d --entitlements - --xml "$packed" 2>/dev/null)
 [[ "$found" == *com.apple.security.app-sandbox* && "$found" != *com.apple.security.network* ]] || {
   echo "The app isn't sandboxed, or asks for network access"; exit 1; }

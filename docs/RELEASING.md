@@ -29,9 +29,28 @@ You need a paid Apple Developer account and Xcode.
 
    Your Team ID is the code in brackets at the end of the certificate's name.
 
+3. **Check the key that signs updates.** The download updates itself with [Sparkle](https://sparkle-project.org), and only
+   accepts updates signed with a private key kept in the owner's keychain. This prints the public half, which
+   should match `UPDATE_KEY` in `release.sh`:
+
+   ```bash
+   "$(./sparkle.sh)/bin/generate_keys" --account latchpdf -p
+   ```
+
+   Back up the private key somewhere safe, such as a password manager, then delete the file. Anyone who has it could
+   sign a fake update.
+
+   ```bash
+   "$(./sparkle.sh)/bin/generate_keys" --account latchpdf -x ~/Desktop/latchpdf-update-key.txt
+   ```
+
+   On a new Mac, use `-f` instead of `-x` to import it. If it's ever lost, Sparkle can move to a new key as long as the
+   download is still signed with the same Developer ID and approved by Apple.
+
 ## Each release
 
-1. Update `CFBundleShortVersionString` in `Resources/Info.plist` through a pull request, and merge it.
+1. Through a pull request, raise `CFBundleShortVersionString` in `Resources/Info.plist` and say what's new in
+   `docs/notes/<version>.md`. People see those notes before they update, so keep them short. Merge it.
 2. On an up-to-date `main`, run:
 
    ```bash
@@ -39,16 +58,20 @@ You need a paid Apple Developer account and Xcode.
    ```
 
    It builds the app, signs it, waits for Apple to approve it, then checks the finished file. If Apple says
-   no, it prints the reasons and stops.
+   no, it prints the reasons and stops. It also makes `dist/appcast.xml`, which tells existing copies about the update.
+   If your Mac asks to use the update key, choose **Always Allow**.
 3. Try the `.dmg` on a Mac that has never had LatchPDF. Download it through a browser, because macOS only
    runs its checks on downloaded files. It should open after one "downloaded from the internet" question.
-4. Publish it on GitHub from the commit it was built from. The website and README always link to the newest
-   release's `LatchPDF.dmg`, so keep that file name.
+4. Publish both files on GitHub, from the commit they were built from. Keep the names and the `v`, because the website and
+   existing copies look for them. For version 1.1:
 
    ```bash
-   cp "dist/LatchPDF 1.0.dmg" dist/LatchPDF.dmg
-   gh release create v1.0 dist/LatchPDF.dmg --target "$(git rev-parse HEAD)" --title "LatchPDF 1.0" --generate-notes
+   cp "dist/LatchPDF 1.1.dmg" dist/LatchPDF.dmg
+   gh release create v1.1 dist/LatchPDF.dmg dist/appcast.xml --target "$(git rev-parse HEAD)" --title "LatchPDF 1.1" --notes-file docs/notes/1.1.md
    ```
+
+   That also updates latchpdf.com, which is where existing copies look.
+5. In the previous version, choose **LatchPDF › Check for Updates…** and let it update.
 
 ## The app's ID
 

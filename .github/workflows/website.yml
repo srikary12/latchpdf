@@ -1,10 +1,12 @@
-# Publishes site/ to latchpdf.com when it changes on main. See docs/WEBSITE.md.
+# Publishes site/ to latchpdf.com when it changes on main, or when there's a new release. See docs/WEBSITE.md.
 name: Website
 
 on:
   push:
     branches: [main]
     paths: [site/**, wrangler.jsonc, .github/workflows/website.yml]
+  release:
+    types: [released]
   workflow_dispatch:
 
 permissions:
@@ -17,18 +19,31 @@ concurrency:
 jobs:
   deploy:
     name: Publish latchpdf.com
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'release'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main     # a release would otherwise use the site as it was at its tag
           persist-credentials: false
       - name: Check the download exists
         run: |
           link=$(grep -o 'https://[^"]*/LatchPDF.dmg' site/index.html | head -1)
           curl --fail --silent --show-error --location --head --retry 3 --output /dev/null "$link" ||
             { echo "::error::$link doesn't work. Publish the release first (docs/RELEASING.md)."; exit 1; }
+      - name: Add the newest release
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName); version=${tag#v}
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::The newest release's tag isn't a version like v1.1."; exit 1; }
+          sed -i -E "s|(<b id=\"newest\">)[0-9.]+(</b>)|\1$version\2|" site/updates.html
+          grep --quiet "<b id=\"newest\">$version</b>" site/updates.html
+          # Existing copies read this to find updates. Version 1.0 couldn't update itself, so it has none.
+          [ "$version" = 1.0 ] && exit 0
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir site
+          grep --quiet "/$tag/LatchPDF.dmg" site/appcast.xml
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Publish
         run: |
           [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] ||
@@ -44,6 +59,8 @@ jobs:
           for try in $(seq 20); do
             if curl --fail --silent --max-time 10 https://latchpdf.com/ | cmp --silent - site/index.html &&
                curl --fail --silent --max-time 10 https://www.latchpdf.com/ | cmp --silent - site/index.html &&
+               curl --fail --silent --max-time 10 https://latchpdf.com/updates | cmp --silent - site/updates.html &&
+               { [ ! -f site/appcast.xml ] || curl --fail --silent --max-time 10 https://latchpdf.com/appcast.xml | cmp --silent - site/appcast.xml; } &&
                curl --fail --silent --max-time 10 https://latchpdf.com/support | grep --quiet support@latchpdf.com; then
               echo "latchpdf.com is up to date"; exit 0
             fi

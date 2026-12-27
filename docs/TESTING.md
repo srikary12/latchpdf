@@ -217,7 +217,7 @@ If everything works, please say so, and mention which macOS version you used.
 
 These are known limits, so there's no need to report them: existing text in a PDF can't be edited in
 place, editing or merging a signed PDF removes its signature, and LatchPDF can't check whether a
-certificate has been cancelled because it never goes online.
+certificate has been cancelled because it checks them offline.
 
 ## 11. Clean up
 
