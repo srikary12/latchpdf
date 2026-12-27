@@ -181,7 +181,7 @@ struct SignView: View {
                         Spacer()
                         if store.busy { ProgressView().controlSize(.small) }
                         Button("Open Another…") { store.chooseFiles() }
-                        MoveMenu(targets: file.pages.untouchedData == nil ? [.pages] : [.pages, .verify]) { store.moveSigning(to: $0) }
+                        MoveMenu(targets: file.pages.untouchedData == nil ? [.pages, .compress] : [.pages, .compress, .verify]) { store.moveSigning(to: $0) }
                         Button("Sign & Save…") { store.startSaving() }.buttonStyle(.borderedProminent)
                     }
                     .disabled(store.busy)
@@ -292,7 +292,7 @@ struct VerifyView: View {
                     HStack {
                         Button("Open Another…") { store.chooseFiles() }
                         Spacer()
-                        MoveMenu(targets: [.pages, .sign]) { store.moveChecked(to: $0) }
+                        MoveMenu(targets: [.pages, .compress, .sign]) { store.moveChecked(to: $0) }
                     }
                     .padding(12)
                 }

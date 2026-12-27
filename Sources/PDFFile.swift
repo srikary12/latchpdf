@@ -11,6 +11,9 @@ indirect enum PDFObj: Equatable {
     }
     var array: [PDFObj]? { if case .array(let a) = self { return a }; return nil }
     var int: Int? { if case .int(let i) = self { return i }; return nil }
+    var number: Double? {
+        switch self { case .int(let i): return Double(i); case .real(let r): return Double(r); default: return nil }
+    }
     var name: String? { if case .name(let n) = self { return n }; return nil }
     var string: [UInt8]? { if case .string(let s) = self { return s }; return nil }
 
@@ -314,6 +317,26 @@ final class PDFFile {
         return .null
     }
 
+    /// False for objects that were deleted or never written, which count as null.
+    func exists(_ num: Int) -> Bool { entries[num].map { $0 != .free } ?? false }
+
+    /// True if an object is listed but can't be read. One that simply says "null" is fine.
+    func isBroken(_ num: Int) -> Bool {
+        switch entries[num] {
+        case .at(let pos, _)?: return (try? readObject(at: pos))?.0 != num
+        case .packed(let pack, _)?: return unpack(pack)[num] == nil
+        default: return false
+        }
+    }
+
+    /// A stream's bytes exactly as stored.
+    func contents(_ d: [String: PDFObj], _ start: Int) throws -> ArraySlice<UInt8> {
+        guard let length = resolve(d["Length"]).int, length >= 0, length <= bytes.count - start else { throw PDFFileError.damaged }
+        var lex = Lexer(b: bytes, i: start + length)
+        guard lex.take("endstream") else { throw PDFFileError.damaged }
+        return bytes[start..<(start + length)]
+    }
+
     private func unpack(_ num: Int) -> [Int: PDFObj] {
         if let p = packs[num] { return p }
         packs[num] = [:]
@@ -397,6 +420,20 @@ final class PDFFile {
             node = next
         }
         return nil
+    }
+
+    /// What each page can draw with, in page order.
+    func pages(limit: Int) -> [[String: PDFObj]] {
+        var out: [[String: PDFObj]] = [], seen: Set<Int> = []
+        func walk(_ o: PDFObj, _ inherited: PDFObj?, _ depth: Int) {
+            if case .ref(let n, _) = o { guard seen.insert(n).inserted else { return } }
+            guard depth < 64, out.count < limit, let d = resolve(o).dict else { return }
+            let own = d["Resources"] ?? inherited
+            if let kids = resolve(d["Kids"]).array { for k in kids { walk(k, own, depth + 1) } }
+            else { out.append(resolve(own).dict ?? [:]) }
+        }
+        walk(catalog["Pages"] ?? .null, nil, 0)
+        return out
     }
 
     struct SignatureField { let name: String; let value: [String: PDFObj] }

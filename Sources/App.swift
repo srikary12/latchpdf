@@ -9,9 +9,10 @@ struct LatchPDFApp: App {
         Window("LatchPDF", id: "main") {
             RootView()
                 .environmentObject(store)
-                .frame(minWidth: 760, minHeight: 520)
+                .frame(minWidth: 900, minHeight: 520)     // room for every tab and button in the toolbar
         }
         .defaultSize(width: 1040, height: 720)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Add Files…") { store.chooseFiles() }.keyboardShortcut("o")
@@ -19,7 +20,8 @@ struct LatchPDFApp: App {
             CommandGroup(replacing: .saveItem) {
                 Button("Save PDF…") { store.startSaving() }
                     .keyboardShortcut("s")
-                    .disabled(!(store.section == .pages && !store.pages.isEmpty || store.section == .sign && store.signing != nil))
+                    .disabled(!(store.section == .pages && !store.pages.isEmpty || store.section == .sign && store.signing != nil
+                                || store.section == .compress && store.canSaveCompressed))
             }
             CommandGroup(replacing: .undoRedo) {
                 // While typing, undo belongs to the text field rather than the pages.
@@ -61,6 +63,8 @@ struct RootView: View {
         Group {
             if store.section == .unlock {
                 UnlockView()
+            } else if store.section == .compress {
+                CompressView()
             } else if store.section == .sign {
                 SignView()
             } else if store.section == .verify {

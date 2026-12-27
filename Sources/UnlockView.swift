@@ -46,7 +46,7 @@ struct UnlockView: View {
                     .onSubmit(unlock)
             }
             if !waiting.isEmpty {
-                MoveMenu(title: "Unlock & Move To", targets: waiting.count == 1 ? [.pages, .sign] : [.pages]) { target in
+                MoveMenu(title: "Unlock & Move To", targets: waiting.count == 1 ? [.pages, .compress, .sign] : [.pages]) { target in
                     Task { if await store.unlockJobs(password: password, to: target) { password = "" } }
                 }
                 .disabled(store.busy || (needsPassword && password.isEmpty))
@@ -86,8 +86,8 @@ struct UnlockView: View {
 
     private func targets(_ s: UnlockJob.Status) -> [Store.Section]? {
         switch s {
-        case .saved: return [.pages, .sign]
-        case .notProtected: return [.pages, .sign, .verify]
+        case .saved: return [.pages, .compress, .sign]
+        case .notProtected: return [.pages, .compress, .sign, .verify]
         default: return nil
         }
     }

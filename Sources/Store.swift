@@ -26,9 +26,13 @@ struct Incoming {
     let name: String
     let url: URL?
     var data: Data?
+    /// Holds edits that aren't saved anywhere yet.
+    var unsaved = false
 
     init(_ url: URL) { name = url.lastPathComponent; self.url = url }
-    init(name: String, url: URL?, data: Data) { self.name = name; self.url = url; self.data = data }
+    init(name: String, url: URL?, data: Data, unsaved: Bool = false) {
+        self.name = name; self.url = url; self.data = data; self.unsaved = unsaved
+    }
 
     func read() throws -> Data {
         if let data { return data }
@@ -45,6 +49,7 @@ struct SigningFile: Identifiable {
     var pages: [PageItem]
     var index = 0
     var unsaved = false
+    var arrivedUnsaved = false
     var undo: [[PageItem]] = []
     var redo: [[PageItem]] = []
 
@@ -52,8 +57,54 @@ struct SigningFile: Identifiable {
         // Turn to the page that changed, so undo never happens out of sight.
         if let i = new.indices.first(where: { new[$0].markups != pages[$0].markups }) { index = i }
         pages = new
-        unsaved = pages.untouchedData == nil
+        unsaved = arrivedUnsaved || pages.untouchedData == nil
     }
+}
+
+/// The file open in the Compress tab.
+struct CompressFile: Identifiable {
+    let id = UUID()
+    let name: String
+    let url: URL?
+    let data: Data
+    let pages: [PageItem]
+    let compressor: Compressor
+    /// What the compressed copy must still contain.
+    let fingerprint: [String]
+    var unsaved: Bool
+}
+
+/// What's picked in the Compress tab. Kept between files, for doing several the same way.
+struct CompressSettings: Equatable {
+    enum Mode: Hashable, CaseIterable { case high, balanced, small, size }
+    enum Unit: Int, CaseIterable { case kb = 1000, mb = 1_000_000 }
+
+    var mode = Mode.balanced
+    var number = ""
+    var unit = Unit.mb
+
+    /// The typed size in bytes, or nil if it isn't a size.
+    var target: Int? {
+        guard let n = Double(number.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")),
+              n > 0, n < 1_000_000 else { return nil }
+        return max(1, Int(n * Double(unit.rawValue)))
+    }
+
+    var choice: CompressionChoice? {
+        switch mode { case .high: return .high; case .balanced: return .balanced; case .small: return .small; case .size: return target.map { .target($0) } }
+    }
+
+    mutating func fill(_ bytes: Int) {
+        unit = bytes >= 1_000_000 ? .mb : .kb
+        let n = Double(bytes) / Double(unit.rawValue)
+        number = n == n.rounded() ? String(Int(n)) : String(format: "%.1f", n)
+    }
+}
+
+struct CompressedFile {
+    let choice: CompressionChoice
+    let result: CompressionResult
+    let pages: [PageItem]
 }
 
 /// The file open in the Verify tab.
@@ -70,10 +121,10 @@ final class Store: ObservableObject {
     static let shared = Store()
 
     enum Section: Hashable, CaseIterable {
-        case unlock, pages, sign, verify
+        case unlock, pages, compress, sign, verify
         var title: String {
             switch self {
-            case .unlock: return "Unlock"; case .pages: return "Merge & Edit"
+            case .unlock: return "Unlock"; case .pages: return "Merge & Edit"; case .compress: return "Compress"
             case .sign: return "Sign"; case .verify: return "Verify"
             }
         }
@@ -93,7 +144,7 @@ final class Store: ObservableObject {
     @Published private var undoStack: [[PageItem]] = []
     @Published private var redoStack: [[PageItem]] = []
     private var pagesUnsaved = false
-    var hasUnsavedChanges: Bool { pagesUnsaved || signing?.unsaved == true }
+    var hasUnsavedChanges: Bool { pagesUnsaved || signing?.unsaved == true || compressing?.unsaved == true }
     private var anchor: UUID?
     private var nextColor = 0
 
@@ -121,7 +172,11 @@ final class Store: ObservableObject {
     /// Opens the save sheet for the current tab.
     func startSaving() {
         finishTyping()
-        if section == .sign { showSigning = signing != nil } else { showExport = !pages.isEmpty }
+        switch section {
+        case .sign: showSigning = signing != nil
+        case .compress: Task { await saveCompressed() }
+        default: showExport = !pages.isEmpty
+        }
     }
 
     func undo() {
@@ -316,13 +371,16 @@ final class Store: ObservableObject {
                     return PDFEngine.pages(of: try SourceFile(name: file.name, url: file.url, colorIndex: color, data: data))
                 }
                 if let pages {
-                    signing = SigningFile(name: file.name, url: file.url, pages: pages)
-                } else if let url = file.url,
-                          Self.confirm("“\(file.name)” is protected", "Unlock it first. You can then send it straight to Sign from the Unlock tab.", "Go to Unlock") {
-                    addJobs([url])
-                }
+                    signing = SigningFile(name: file.name, url: file.url, pages: pages, unsaved: file.unsaved, arrivedUnsaved: file.unsaved)
+                } else { offerUnlock(file, then: .sign) }
             } catch { message = "\(file.name): \(error.localizedDescription)" }
         }
+    }
+
+    private func offerUnlock(_ file: Incoming, then target: Section) {
+        guard let url = file.url,
+              Self.confirm("“\(file.name)” is protected", "Unlock it first. You can then send it straight to \(target.title) from the Unlock tab.", "Go to Unlock") else { return }
+        addJobs([url])
     }
 
     func turnSigningPage(_ step: Int) {
@@ -369,29 +427,155 @@ final class Store: ObservableObject {
         } catch { message = error.localizedDescription }
     }
 
+    // MARK: Compress tab
+
+    @Published private(set) var compressing: CompressFile?
+    @Published private(set) var compressed: CompressedFile?
+    @Published private(set) var isCompressing = false
+    @Published var compressSettings = CompressSettings()
+    private var compressCancel = CancelFlag()
+    private let compressQueue = DispatchQueue(label: "latchpdf.compress", qos: .userInitiated)
+
+    /// `opened` runs once the file is safely open, so nothing leaves its old tab before then.
+    func openForCompressing(_ file: Incoming, agreed: Bool = false, opened done: (() -> Void)? = nil) {
+        guard agreed || mayReplaceCompressing() else { return }
+        section = .compress
+        let color = nextColor
+        nextColor += 1
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let opened: CompressFile? = try await PDFEngine.run {
+                    let data = try file.read()
+                    let doc = try PDFEngine.open(data)
+                    if doc.isLocked || doc.isEncrypted { return nil }
+                    let pages = PDFEngine.pages(of: try SourceFile(name: file.name, url: file.url, colorIndex: color, data: data))
+                    return CompressFile(name: file.name, url: file.url, data: data, pages: pages, compressor: try Compressor.open(data),
+                                        fingerprint: try Compressor.fingerprint(data), unsaved: file.unsaved)
+                }
+                if let opened {
+                    endCompressing()
+                    compressing = opened        // the tab then starts compressing it
+                    done?()
+                } else { offerUnlock(file, then: .compress) }
+            } catch { message = "\(file.name): \(error.localizedDescription)" }
+        }
+    }
+
+    /// Makes a compressed copy to preview. A newer choice replaces one that's still being worked on.
+    func compress(_ choice: CompressionChoice) {
+        compressCancel.cancel()
+        guard let file = compressing, compressed?.choice != choice else { isCompressing = false; return }
+        let cancel = CancelFlag(), compressor = file.compressor
+        compressCancel = cancel
+        isCompressing = true
+        Task {
+            do {
+                let result: CompressionResult = try await withCheckedThrowingContinuation { c in
+                    compressQueue.async { c.resume(with: Result { try cancel.check(); return try compressor.compress(choice, cancel: cancel) }) }
+                }
+                let pages: [PageItem] = try await PDFEngine.run {
+                    try cancel.check()
+                    if result.unchanged { return file.pages }
+                    guard try Compressor.fingerprint(result.data) == file.fingerprint else { throw PDFEngineError.cantCompress }
+                    return PDFEngine.pages(of: try SourceFile(name: file.name, url: file.url, colorIndex: 0, data: result.data))
+                }
+                guard !cancel.isCancelled else { return }
+                compressed = CompressedFile(choice: choice, result: result, pages: pages)
+            } catch {
+                guard !cancel.isCancelled else { return }
+                compressed = nil
+                message = error.localizedDescription
+            }
+            isCompressing = false
+        }
+    }
+
+    func closeCompressing() { if mayReplaceCompressing() { endCompressing() } }
+
+    private func endCompressing() {
+        compressCancel.cancel()
+        isCompressing = false
+        compressing = nil
+        compressed = nil
+    }
+
+    private func mayReplaceCompressing() -> Bool {
+        guard let f = compressing, f.unsaved else { return true }
+        return Self.confirm("Close “\(f.name)” without saving?", "Changes you made to it in another tab will be lost. The original file is unchanged.", "Close Without Saving")
+    }
+
+    /// Whether there's a finished copy worth saving.
+    var canSaveCompressed: Bool {
+        guard let c = compressed, let f = compressing, !isCompressing, !busy, c.choice == compressSettings.choice else { return false }
+        return !c.result.unchanged || f.unsaved
+    }
+
+    private func compressedName(_ f: CompressFile) -> String {
+        compressed?.result.unchanged == true ? f.name : base(f.name).replacingOccurrences(of: " (compressed)", with: "") + " (compressed).pdf"
+    }
+
+    func saveCompressed() async {
+        guard canSaveCompressed, let file = compressing, let done = compressed else { return }
+        do {
+            guard let url = try await save(done.result.data, name: compressedName(file), near: file.url) else { return }
+            if compressing?.id == file.id { compressing?.unsaved = false }
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch { message = error.localizedDescription }
+    }
+
+    func moveCompressed(to target: Section) {
+        guard !isCompressing, let file = compressing, let done = compressed else { return }
+        let next = Incoming(name: compressedName(file), url: file.url, data: done.result.data, unsaved: file.unsaved)
+        endCompressing()
+        deliver([next], to: target)
+    }
+
     // MARK: Moving between tabs
 
     private func deliver(_ files: [Incoming], to target: Section) {
         switch target {
         case .unlock: addJobs(files.compactMap(\.url))
         case .pages: add(files)
+        case .compress: if let f = files.first { openForCompressing(f) }
         case .sign: if let f = files.first { openForSigning(f) }
         case .verify: if let f = files.first { check(f) }
         }
     }
 
-    /// Moves pages from Merge & Edit to Sign. Undo in Merge & Edit brings them back there.
-    func movePagesToSign(_ ids: Set<UUID>) {
+    /// Moves pages from Merge & Edit to Sign or Compress. Undo in Merge & Edit brings them back there.
+    func movePages(_ ids: Set<UUID>, to target: Section) {
+        finishTyping()
         let moving = pages.filter { ids.contains($0.id) }
-        guard let first = moving.first, mayReplaceSigning() else { return }
+        guard let first = moving.first else { return }
         let whole = Set(moving.map(\.source.id)).count == 1
         let name = moving.untouchedData != nil ? first.source.name : whole ? (base(first.source.name) + " (edited).pdf") : suggestedName
+        if target == .compress {
+            guard mayReplaceCompressing() else { return }
+            sendToCompress(moving, name: name) { self.editing = nil; self.remove(ids) }
+            return
+        }
+        guard mayReplaceSigning() else { return }
         var f = SigningFile(name: name, url: first.source.url, pages: renewed(moving))
         f.unsaved = f.pages.untouchedData == nil
         editing = nil
         remove(ids)
         signing = f
         section = .sign
+    }
+
+    /// Pages have to become a finished PDF before they can be compressed.
+    private func sendToCompress(_ pages: [PageItem], name: String, moved: @escaping () -> Void) {
+        busy = true
+        Task {
+            do {
+                let same = pages.untouchedData
+                let data: Data
+                if let same { data = same } else { data = try await PDFEngine.run { try PDFEngine.build(pages, password: nil) } }
+                openForCompressing(Incoming(name: name, url: pages.first?.source.url, data: data, unsaved: same == nil), agreed: true, opened: moved)
+            } catch { busy = false; message = error.localizedDescription }
+        }
     }
 
     func moveSigning(to target: Section) {
@@ -404,6 +588,9 @@ final class Store: ObservableObject {
         case .verify:
             guard let data = f.pages.untouchedData else { return }
             check(Incoming(name: f.name, url: f.url, data: data))
+        case .compress:
+            if mayReplaceCompressing() { sendToCompress(f.pages, name: f.name) { self.signing = nil } }
+            return
         case .unlock, .sign: return
         }
         signing = nil
@@ -605,6 +792,7 @@ final class Store: ObservableObject {
         switch section {
         case .unlock: addJobs(urls)
         case .pages: add(urls, at: index)
+        case .compress: if let url = urls.first { openForCompressing(Incoming(url)) }
         case .sign: if let url = urls.first { openForSigning(Incoming(url)) }
         case .verify: if let url = urls.first { check(Incoming(url)) }
         }
