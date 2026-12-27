@@ -69,7 +69,7 @@ merge,unlock,sign,signature,redact,combine,password,verify,highlight,certificate
 | --- | --- |
 | Support URL | https://latchpdf.com/support |
 | Marketing URL | https://latchpdf.com |
-| Copyright | 2026 and your name |
+| Copyright | 2026 Srikar Yelamanchili |
 | Screenshots | The four in `store/screenshots`, in number order |
 
 ## App privacy
