@@ -42,6 +42,13 @@ You need a paid Apple Developer account and Xcode.
    no, it prints the reasons and stops.
 3. Try the `.dmg` on a Mac that has never had LatchPDF. Download it through a browser, because macOS only
    runs its checks on downloaded files. It should open after one "downloaded from the internet" question.
+4. Publish it on GitHub from the commit it was built from. The website and README always link to the newest
+   release's `LatchPDF.dmg`, so keep that file name.
+
+   ```bash
+   cp "dist/LatchPDF 1.0.dmg" dist/LatchPDF.dmg
+   gh release create v1.0 dist/LatchPDF.dmg --target "$(git rev-parse HEAD)" --title "LatchPDF 1.0" --generate-notes
+   ```
 
 ## The app's ID
 

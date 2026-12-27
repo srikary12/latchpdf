@@ -22,14 +22,19 @@ See the [privacy policy](PRIVACY.md).
 
 ## Install
 
+[Download LatchPDF](https://github.com/srikary12/latchpdf/releases/latest/download/LatchPDF.dmg), open it and drag the app to
+Applications. It needs macOS 14 or later, and Apple has checked it for known malware.
+
+### Build it yourself
+
 You need macOS 14 or later and Apple's free Command Line Tools (`xcode-select --install`).
 
     git clone https://github.com/srikary12/latchpdf.git
     cd latchpdf
     make install
 
-This builds the app on your Mac and puts it in Applications. There's no ready-made download yet,
-because the app isn't notarized by Apple.
+This builds the app on your Mac and puts it in Applications. It keeps its saved signatures and certificates
+separately from the download ([how to move them](docs/RELEASING.md#the-apps-id)).
 
 To update, quit LatchPDF, then run `git pull && make install`. To remove it, run `make uninstall`.
 

@@ -92,14 +92,30 @@ jobs:
           kill -0 $app
           kill $app
 
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the site can be published
+        run: npx --yes wrangler@4.177.0 deploy --dry-run
+      - name: Check its own links and pictures exist
+        run: |
+          for link in $(grep -hoE '(href|src)="/[^"]*"' site/*.html | cut -d'"' -f2 | sort -u); do
+            [ "$link" = / ] || [ -f "site$link" ] || [ -f "site$link.html" ] || { echo "Missing: $link"; exit 1; }
+          done
+
   # One result for branch protection to wait for, however the list above changes.
   all:
     name: All checks
     if: always()
-    needs: [mac, package, open]
+    needs: [mac, package, open, website]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "$RESULTS" = "success success success"
+      - run: test "$RESULTS" = "success success success success"
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
