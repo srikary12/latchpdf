@@ -1,12 +1,12 @@
 import SwiftUI
 
 @main
-struct PDFDeskApp: App {
+struct LatchPDFApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var store = Store.shared
 
     var body: some Scene {
-        Window("PDF Desk", id: "main") {
+        Window("LatchPDF", id: "main") {
             RootView()
                 .environmentObject(store)
                 .frame(minWidth: 760, minHeight: 520)
@@ -109,7 +109,7 @@ struct RootView: View {
     }
 }
 
-/// Takes a file or page out of PDF Desk. Never touches the file on disk.
+/// Takes a file or page out of LatchPDF. Never touches the file on disk.
 struct RemoveButton: View {
     let label: String
     let action: () -> Void

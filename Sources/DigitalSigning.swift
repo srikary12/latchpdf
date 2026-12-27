@@ -19,7 +19,7 @@ enum OID {
     static let commonName = DER.oid("2.5.4.3"), organization = DER.oid("2.5.4.10"), email = DER.oid("1.2.840.113549.1.9.1")
     static let subjectAltName = DER.oid("2.5.29.17")
 
-    /// PDF Desk's own signed attribute, described in docs/SIGNATURES.md: a complete detached CMS
+    /// LatchPDF's own signed attribute, described in docs/SIGNATURES.md: a complete detached CMS
     /// signature (RFC 9882) over the same bytes. 2.25.x identifiers need no registration.
     static let pqSignature = DER.oid("2.25.186825152113272424008361669828192883999")
 }

@@ -1,6 +1,6 @@
-# PDF Desk
+# LatchPDF
 
-A Mac app that unlocks, merges and edits PDFs entirely on your Mac.
+A Mac app that unlocks, merges and edits PDFs entirely on your Mac. It used to be called PDF Desk.
 
 - **Unlock**: drop in locked PDFs, type the password you know, save copies that open without one.
 - **Merge & Edit**: drop in PDFs or images, drag pages into order, rotate or remove them, and
@@ -17,25 +17,26 @@ A Mac app that unlocks, merges and edits PDFs entirely on your Mac.
 without saving a copy at each step.
 
 Originals are only changed if you choose to save over them. The app is sandboxed without network
-permission (`Resources/PDFDesk.entitlements`), so macOS blocks it from going online.
+permission (`Resources/LatchPDF.entitlements`), so macOS blocks it from going online.
 
 ## Install
 
 You need macOS 14 or later and Apple's free Command Line Tools (`xcode-select --install`).
 
-    git clone https://github.com/srikary12/pdf-desk.git
-    cd pdf-desk
+    git clone https://github.com/srikary12/latchpdf.git
+    cd latchpdf
     make install
 
 This builds the app on your Mac and puts it in Applications. There's no ready-made download yet,
 because the app isn't notarized by Apple.
 
-To update, quit PDF Desk, then run `git pull && make install`. To remove it, run `make uninstall`.
+To update, quit LatchPDF, then run `git pull && make install`. To remove it, run `make uninstall`.
 
 ## Development
 
-    make build   # builds "PDF Desk.app" in this folder
+    make build   # builds "LatchPDF.app" in this folder
     make test    # runs the PDF engine tests
+    make dmg     # packages a download, see docs/RELEASING.md
 
 To check the app by hand, follow [docs/TESTING.md](docs/TESTING.md).
 
@@ -44,7 +45,7 @@ macOS 26 (Apple silicon and Intel) and macOS 15.
 
 ## Problems and ideas
 
-[Open an issue](https://github.com/srikary12/pdf-desk/issues/new/choose). Issues are public, so don't attach
+[Open an issue](https://github.com/srikary12/latchpdf/issues/new/choose). Issues are public, so don't attach
 private documents. For security problems, use the private option on that page.
 
 ## Limits
@@ -62,7 +63,7 @@ private documents. For security problems, use the private option on that page.
 Drop a PDF on the **Sign** tab to sign it or the **Verify** tab to check it, or turn on **Add a digital signature** when
 saving from Merge & Edit. You can sign with:
 
-- a certificate you create in PDF Desk, with its key kept in your Mac's Secure Enclave
+- a certificate you create in LatchPDF, with its key kept in your Mac's Secure Enclave
 - a certificate in your keychain, or a `.p12` file from a certificate authority
 
 A certificate you create yourself proves a file hasn't changed, but not who you are. Readers will show
@@ -74,10 +75,10 @@ You choose the kind of signature each time:
 | | Works in other PDF apps | Designed to withstand quantum computers |
 | --- | --- | --- |
 | Standard (ECDSA or RSA) | Yes | No |
-| **Hybrid** (standard + ML-DSA-65) | Yes, they check the standard part | Yes, checked by PDF Desk |
+| **Hybrid** (standard + ML-DSA-65) | Yes, they check the standard part | Yes, checked by LatchPDF |
 | Post-quantum only (ML-DSA-65) | Mostly not yet | Yes |
 
-When you remember a signer, PDF Desk also records their post-quantum key. It then warns you if a later
+When you remember a signer, LatchPDF also records their post-quantum key. It then warns you if a later
 file from them leaves that part out or uses a different key.
 
 **Post-quantum signing is experimental** and needs macOS 26 or later. It uses ML-DSA-65 (FIPS 204).
