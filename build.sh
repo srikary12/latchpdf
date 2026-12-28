@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 if [[ "${1:-}" == test ]]; then
-  swiftc -swift-version 5 Sources/{Engine,Signature,DER,PDFFile,DigitalSigning,DigitalVerifier,Identities,Compressor}.swift Tests/*.swift -o "$work/tests"
+  swiftc -swift-version 5 Sources/{Platform,Engine,Signature,DER,PDFFile,DigitalSigning,DigitalVerifier,Identities,Compressor}.swift Tests/*.swift -o "$work/tests"
   "$work/tests" "$work"
   exit
 fi

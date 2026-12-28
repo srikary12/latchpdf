@@ -12,7 +12,7 @@ struct SigningIdentity: Identifiable {
 }
 
 /// The user's certificates and the signers they've chosen to remember. Private keys made here
-/// live in the Secure Enclave: the saved data is useless on any other Mac.
+/// live in the Secure Enclave: the saved data is useless on any other device.
 @MainActor
 final class IdentityStore: ObservableObject {
     static let shared = IdentityStore()
@@ -34,12 +34,13 @@ final class IdentityStore: ObservableObject {
     nonisolated static var canCreate: Bool { SecureEnclave.isAvailable }
     nonisolated static var hasPostQuantum: Bool {
         #if compiler(>=6.2)
-        if #available(macOS 26, *) { return SecureEnclave.isAvailable }
+        if #available(macOS 26, iOS 26, *) { return SecureEnclave.isAvailable }
         #endif
         return false
     }
 
-    init(folder: URL? = nil, usesKeychain: Bool = true) {
+    /// iPhone apps can't see certificates from other places, so only the Mac looks in the keychain.
+    init(folder: URL? = nil, usesKeychain: Bool = Device.name == "Mac") {
         self.folder = folder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Certificates", isDirectory: true)
         self.usesKeychain = usesKeychain
@@ -92,7 +93,7 @@ final class IdentityStore: ObservableObject {
 
     @discardableResult
     func create(name: String, email: String) throws -> String {
-        guard Self.canCreate else { throw SigningError.file("This Mac has no Secure Enclave to keep the key in. Use a certificate from Keychain Access or a .p12 file.") }
+        guard Self.canCreate else { throw SigningError.file("This \(Device.name) has no Secure Enclave to keep the key in. Use a .p12 file instead.") }
         let key = try SecureEnclave.P256.Signing.PrivateKey()
         let cert = try CertificateInfo.selfSigned(name: name, email: email, keyInfo: key.publicKey.derRepresentation,
                                                   algorithm: DER.seq(OID.ecdsaSHA256)) { try key.signature(for: $0).derRepresentation }
@@ -144,7 +145,7 @@ final class IdentityStore: ObservableObject {
         let chain = (first[kSecImportItemCertChain as String] as? [SecCertificate] ?? []).map { SecCertificateCopyData($0) as Data }
         let whole = SigningIdentity(info: wrapped.info, source: .file) {
             var s = try wrapped.makeSigner()
-            // The file often carries issuers this Mac doesn't know.
+            // The file often carries issuers this device doesn't know.
             if s.chain.isEmpty { s.chain = chain.filter { $0 != s.certificate } }
             return s
         }
@@ -160,7 +161,7 @@ final class IdentityStore: ObservableObject {
     /// Each certificate gets its own ML-DSA key, made the first time it's needed and reused afterwards.
     func postQuantumSigner(for identity: SigningIdentity) throws -> Signer {
         #if compiler(>=6.2)
-        if #available(macOS 26, *), SecureEnclave.isAvailable {
+        if #available(macOS 26, iOS 26, *), SecureEnclave.isAvailable {
             let name = identity.id + ".pq"
             if let saved = Self.load(folder.appendingPathComponent(name)), let info = CertificateInfo(saved.certificate), info.notAfter > Date() {
                 let key = try SecureEnclave.MLDSA65.PrivateKey(dataRepresentation: saved.key)

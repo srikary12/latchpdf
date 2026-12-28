@@ -41,81 +41,6 @@ struct Incoming {
     }
 }
 
-/// The file open in the Sign tab.
-struct SigningFile: Identifiable {
-    let id = UUID()
-    let name: String
-    let url: URL?
-    var pages: [PageItem]
-    var index = 0
-    var unsaved = false
-    var arrivedUnsaved = false
-    var undo: [[PageItem]] = []
-    var redo: [[PageItem]] = []
-
-    mutating func show(_ new: [PageItem]) {
-        // Turn to the page that changed, so undo never happens out of sight.
-        if let i = new.indices.first(where: { new[$0].markups != pages[$0].markups }) { index = i }
-        pages = new
-        unsaved = arrivedUnsaved || pages.untouchedData == nil
-    }
-}
-
-/// The file open in the Compress tab.
-struct CompressFile: Identifiable {
-    let id = UUID()
-    let name: String
-    let url: URL?
-    let data: Data
-    let pages: [PageItem]
-    let compressor: Compressor
-    /// What the compressed copy must still contain.
-    let fingerprint: [String]
-    var unsaved: Bool
-}
-
-/// What's picked in the Compress tab. Kept between files, for doing several the same way.
-struct CompressSettings: Equatable {
-    enum Mode: Hashable, CaseIterable { case high, balanced, small, size }
-    enum Unit: Int, CaseIterable { case kb = 1000, mb = 1_000_000 }
-
-    var mode = Mode.balanced
-    var number = ""
-    var unit = Unit.mb
-
-    /// The typed size in bytes, or nil if it isn't a size.
-    var target: Int? {
-        guard let n = Double(number.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")),
-              n > 0, n < 1_000_000 else { return nil }
-        return max(1, Int(n * Double(unit.rawValue)))
-    }
-
-    var choice: CompressionChoice? {
-        switch mode { case .high: return .high; case .balanced: return .balanced; case .small: return .small; case .size: return target.map { .target($0) } }
-    }
-
-    mutating func fill(_ bytes: Int) {
-        unit = bytes >= 1_000_000 ? .mb : .kb
-        let n = Double(bytes) / Double(unit.rawValue)
-        number = n == n.rounded() ? String(Int(n)) : String(format: "%.1f", n)
-    }
-}
-
-struct CompressedFile {
-    let choice: CompressionChoice
-    let result: CompressionResult
-    let pages: [PageItem]
-}
-
-/// The file open in the Verify tab.
-struct CheckedFile {
-    let name: String
-    let url: URL?
-    let data: Data
-    var reports: [SignatureReport] = []
-    var problem: String?
-}
-
 @MainActor
 final class Store: ObservableObject {
     static let shared = Store()
@@ -646,16 +571,7 @@ final class Store: ObservableObject {
         guard let file = checked else { return }
         let ids = IdentityStore.shared, known = ids.remembered, mine = ids.ownFingerprints, companions = ids.companions
         Task {
-            let result = try? await PDFEngine.run { () -> CheckedFile in
-                var f = file
-                do {
-                    let pdf = try PDFFile(file.data)
-                    if pdf.isEncrypted {
-                        f.problem = "This PDF is password-protected, so its signatures can’t be checked here. You can unlock a copy, but unlocking removes any signatures."
-                    } else { f.reports = DigitalVerifier.check(pdf, known: known, mine: mine, companions: companions) }
-                } catch { f.problem = "This file’s structure couldn’t be read reliably, so any signatures in it can’t be checked." }
-                return f
-            }
+            let result = try? await PDFEngine.run { file.checked(known: known, mine: mine, companions: companions) }
             if let result, checked?.data == file.data { checked = result }
         }
     }

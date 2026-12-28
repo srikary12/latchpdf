@@ -164,7 +164,7 @@ struct ColorDot: View {
 
     var body: some View {
         Button(action: action) {
-            Circle().fill(Color(nsColor: color.nsColor)).frame(width: 16, height: 16)
+            Circle().fill(Color(nsColor: color.native)).frame(width: 16, height: 16)
                 .overlay { Circle().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 0.5) }
                 .padding(3)
                 .overlay { if selected { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }

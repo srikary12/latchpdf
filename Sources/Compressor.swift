@@ -217,7 +217,7 @@ final class Compressor: @unchecked Sendable {
     }
 
     private static func draw(_ page: CGPDFPage, in ctx: CGContext) {
-        ctx.setFillColor(.white)
+        ctx.setFillColor(gray: 1, alpha: 1)
         ctx.fill(CGRect(x: 0, y: 0, width: ctx.width, height: ctx.height))
         ctx.interpolationQuality = .high
         ctx.drawPDFPage(page)

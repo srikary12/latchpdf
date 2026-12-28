@@ -224,7 +224,7 @@ enum DigitalVerifier {
         case .some(true): break
         case .some(false): result.integrity = .forged; return result
         case .none:
-            result.integrity = .unsupported("Uses a signature type this Mac can’t check.")
+            result.integrity = .unsupported("Uses a signature type this \(Device.name) can’t check.")
             return result
         }
         if result.integrity == .intact, hash == .sha1 { result.integrity = .outdated }
@@ -258,7 +258,7 @@ enum DigitalVerifier {
         if oid == OID.mldsa65 || oid == OID.mldsa87 {
             guard cert.keyAlgorithm == oid else { return false }
             #if compiler(>=6.2)
-            if #available(macOS 26, *) {
+            if #available(macOS 26, iOS 26, *) {
                 if oid == OID.mldsa65 {
                     return (try? MLDSA65.PublicKey(rawRepresentation: cert.publicKey))?.isValidSignature(signature, for: message) ?? false
                 }
@@ -304,7 +304,7 @@ enum DigitalVerifier {
         guard let data = r.pqSignature else { return (.absent, nil) }
         let inner = checkCMS(data, over: content)
         if case .unsupported = inner.integrity {
-            if #available(macOS 26, *) { return (.broken, nil) }
+            if #available(macOS 26, iOS 26, *) { return (.broken, nil) }
             return (.needsNewerMac, nil)
         }
         guard inner.integrity == .intact, inner.isPostQuantum, let cert = inner.certificate else { return (.broken, nil) }

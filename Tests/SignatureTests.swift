@@ -18,7 +18,7 @@ func testRSASigner(_ name: String) throws -> Signer {
 }
 func testPQSigner(_ name: String) throws -> Signer? {
     #if compiler(>=6.2)
-    if #available(macOS 26, *) {
+    if #available(macOS 26, iOS 26, *) {
         let key = try MLDSA65.PrivateKey(), sign: (Data) throws -> Data = { try key.signature(for: $0) }
         return Signer(certificate: try CertificateInfo.selfSigned(name: name, email: "", keyInfo: CertificateInfo.mldsa65KeyInfo(key.publicKey.rawRepresentation),
                                                                   algorithm: DER.seq(OID.mldsa65), sign: sign), kind: .mldsa65, sign: sign)
@@ -49,6 +49,7 @@ func modernPDF() -> Data {
 
 /// Checks a signature with Apple's own CMS code rather than ours.
 func appleAccepts(_ pdf: Data) -> Bool {
+    #if os(macOS)
     guard let f = try? PDFFile(pdf), let v = f.signatureFields().signed.last?.value,
           let r = v["ByteRange"]?.array?.compactMap(\.int), let c = v["Contents"]?.string, let cms = ASN1(Data(c))?.raw else { return false }
     var d: CMSDecoder?
@@ -60,6 +61,9 @@ func appleAccepts(_ pdf: Data) -> Bool {
     var status = CMSSignerStatus.unsigned
     CMSDecoderCopySignerStatus(d, 0, SecPolicyCreateBasicX509(), false, &status, nil, nil)
     return status == .valid
+    #else
+    return DigitalVerifier.check(pdf).last?.integrity == .intact     // iPhones don't have Apple's CMS code
+    #endif
 }
 
 func runSignatureTests(_ out: URL) throws {

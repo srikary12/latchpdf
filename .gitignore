@@ -3,3 +3,5 @@
 dist/
 .sparkle/
 private/
+iPhone/build/
+xcuserdata/

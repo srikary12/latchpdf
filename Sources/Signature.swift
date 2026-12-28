@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -19,7 +19,7 @@ final class SignatureImage: Identifiable, Hashable {
 
 enum SignatureMaker {
     static let fonts = ["Snell Roundhand", "Bradley Hand", "Savoye LET", "Brush Script MT"]
-        .filter { NSFont(name: $0, size: 12) != nil }
+        .filter { NativeFont(name: $0, size: 12) != nil }
 
     /// Strokes use a bottom-left origin, in the coordinates of the pad they were drawn on.
     static func drawn(_ strokes: [[CGPoint]], width: CGFloat, color: RGB, pad: CGSize) -> CGImage? {
@@ -38,14 +38,11 @@ enum SignatureMaker {
         guard !text.isEmpty else { return nil }
         let size: CGFloat = 200
         let string = NSAttributedString(string: text, attributes: [
-            .font: NSFont(name: font, size: size) ?? .systemFont(ofSize: size), .foregroundColor: color.nsColor])
+            .font: NativeFont(name: font, size: size) ?? .systemFont(ofSize: size), .foregroundColor: color.native])
         let box = string.size()
         // Script letters swing well outside their box, so leave plenty of room and trim afterwards.
         guard let ctx = canvas(Int(min(box.width + size * 2, 8000)), Int(box.height + size)) else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-        string.draw(at: CGPoint(x: size, y: size / 2))
-        NSGraphicsContext.restoreGraphicsState()
+        string.draw(in: ctx, box: CGRect(x: size, y: size / 2, width: ceil(box.width), height: ceil(box.height)))
         return ctx.makeImage().flatMap(trimmed)
     }
 
@@ -121,7 +118,7 @@ enum SignatureMaker {
     }
 }
 
-/// Saved signatures. They live in the app's private container on this Mac, readable only by the user.
+/// Saved signatures. They live in the app's private container on this device, readable only by the user.
 @MainActor
 final class SignatureStore: ObservableObject {
     static let shared = SignatureStore()
