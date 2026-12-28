@@ -23,7 +23,7 @@ h2 { font-size: 1.6rem; margin: 0 0 0.5rem; }
 .button { display: inline-block; background: #c2492b; color: #fff; font-weight: 650; font-size: 1.1rem; text-decoration: none; padding: 0.8rem 1.5rem; border-radius: 10px; }
 .button:hover { background: #a93d22; }
 .note { margin: 0; color: var(--soft); font-size: 0.98rem; }
-.shot { display: block; width: 100%; height: auto; border-radius: 2.4% / 3.8%; border: 1px solid var(--line); }
+.shot { display: block; width: 100%; height: auto; border-radius: 2.4% / 3.95%; border: 1px solid var(--line); }
 .tool { display: grid; gap: 1rem; padding-block: 2.5rem; border-top: 1px solid var(--line); }
 .tool p { margin: 0; color: var(--soft); }
 @media (min-width: 52rem) { .tool { grid-template-columns: 19rem 1fr; gap: 3rem; align-items: center; } }
