@@ -67,8 +67,8 @@ Extract the attribute's value and run the same command on it to check the ML-DSA
 - `ByteRange` starts at 0 and leaves out only the signature value itself
 - the digest, the signature, and that signing-certificate-v2 names the signer's certificate
 - the post-quantum layer, if present
-- anything added after signing. Only invisible signature fields count as harmless; everything else is
-  reported as a change
+- anything added after signing. Only invisible signature fields count as harmless; everything else,
+  including loose data after the file's own end, is reported as a change
 - the certificate chain against macOS's trusted roots, at the claimed signing time, without going online
 
 Not checked: revocation and timestamps. SHA-1 signatures are reported as outdated.

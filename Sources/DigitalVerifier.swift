@@ -337,7 +337,8 @@ private struct RevisionComparison {
     let old: PDFFile, new: PDFFile
 
     var onlySignaturesAdded: Bool {
-        guard old.trailer["Root"] == new.trailer["Root"], case .ref(let root, _)? = new.trailer["Root"], new.trailer["Encrypt"] == nil else { return false }
+        guard old.trailer["Root"] == new.trailer["Root"], case .ref(let root, _)? = new.trailer["Root"], new.trailer["Encrypt"] == nil,
+              new.endsCleanly else { return false }
         var form: Int?
         if case .ref(let n, _)? = new.catalog["AcroForm"] { form = n }
         for (num, entry) in new.entries where old.entries[num] != entry {

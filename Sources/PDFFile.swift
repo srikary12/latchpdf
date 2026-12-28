@@ -214,6 +214,14 @@ final class PDFFile {
 
     var isEncrypted: Bool { trailer["Encrypt"].map { $0 != .null } ?? false }
 
+    /// False if anything follows the file's own end. It isn't part of the document, but a reader that
+    /// repairs files might still pick it up.
+    var endsCleanly: Bool {
+        guard let mark = Data(bytes).range(of: Data("startxref".utf8), options: .backwards) else { return false }
+        let words = bytes[mark.lowerBound...].split { [0, 9, 10, 12, 13, 32].contains($0) }.map { String(decoding: $0, as: UTF8.self) }
+        return words == ["startxref", String(startxref), "%%EOF"]
+    }
+
     init(_ data: Data) throws {
         bytes = [UInt8](data)
         guard bytes.starts(with: "%PDF-".utf8) else { throw PDFFileError.damaged }

@@ -120,6 +120,14 @@ func runSignatureTests(_ out: URL) throws {
     check("visible box laid over the page is caught", worst(covered)?.later == .changes)
     let orphan = try edit(one) { f in [(f.nextNumber + 5, 0, Data("<</Type/Font>>".utf8))] }
     check("unexplained new object is caught", worst(orphan)?.later == .changes)
+    // Not listed in the file's index, so not part of the document, but a reader that repairs files might use it.
+    let twice = try DigitalSigning.sign(one, with: ben)
+    for (n, base) in [("one signature", one), ("two signatures", twice), ("compressed index", ms)] {
+        let loose = DigitalVerifier.check(base + Data("\n4 0 obj\n<<>>\nendobj\n".utf8))
+        check("loose data after the end is caught (\(n))", !loose.isEmpty && loose.allSatisfy { $0.integrity == .intact && $0.later == .changes }, "\(loose.map(\.later))")
+        let blank = DigitalVerifier.check(base + Data("\r\n \n".utf8))
+        check("blank space after the end is fine (\(n))", blank.last?.later == .nothing && blank.dropLast().allSatisfy { $0.later == .signatures }, "\(blank.map(\.later))")
+    }
     check("edit then re-sign doesn't hide the edit", DigitalVerifier.check(try DigitalSigning.sign(swapped, with: ben)).first?.later == .changes)
     var gap = one
     let old = "0 \(br[1]) \(br[2]) \(br[3])", new = "0 \(br[1]) \(br[2] + 9) \(br[3] - 9)"
