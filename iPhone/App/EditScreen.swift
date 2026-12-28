@@ -184,6 +184,7 @@ private struct PageEditorScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var current: UUID
     @State private var tool: PageTool = .select
+    @State private var opened: Int?      // the pages' step count when this screen opened
 
     init(first: UUID) { _current = State(initialValue: first) }
 
@@ -198,13 +199,21 @@ private struct PageEditorScreen: View {
                             Button("Next Page", systemImage: "chevron.right") { current = store.pages[i + 1].id }.disabled(i == store.pages.count - 1)
                         }
                         ToolbarItemGroup(placement: .topBarTrailing) {
-                            Button("Undo", systemImage: "arrow.uturn.backward") { store.undo() }.disabled(!store.canUndo)
+                            Button("Undo", systemImage: "arrow.uturn.backward") { undo() }.disabled(!store.canUndo || store.steps <= opened ?? store.steps)
                             Button("Rotate", systemImage: "rotate.right") { store.rotate([current], 90) }
                             Button("Done") { dismiss() }.fontWeight(.semibold)
                         }
                     }
             } else { Color.clear.onAppear { dismiss() } }
         }
+        .onAppear { if opened == nil { opened = store.steps } }
+    }
+
+    /// Takes back the last change made on this screen, and turns to the page it was on.
+    private func undo() {
+        let before = store.pages
+        store.undo()
+        if let changed = zip(before, store.pages).first(where: { $0.markups != $1.markups || $0.extraRotation != $1.extraRotation })?.1 { current = changed.id }
     }
 }
 

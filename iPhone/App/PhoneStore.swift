@@ -226,6 +226,9 @@ final class PhoneStore: ObservableObject {
     @Published private(set) var pagesUnsaved = false
     private var nextColor = 0
 
+    /// How many changes the pages are from the start. Lets the page editor undo only what was done in it.
+    private(set) var steps = 0
+
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
 
@@ -233,12 +236,13 @@ final class PhoneStore: ObservableObject {
         past.append(pages)
         if past.count > 100 { past.removeFirst() }
         future = []
+        steps += 1
         edit(&pages)
         pagesUnsaved = !pages.isEmpty
     }
 
-    func undo() { if let last = past.popLast() { future.append(pages); pages = last; pagesUnsaved = !pages.isEmpty } }
-    func redo() { if let next = future.popLast() { past.append(pages); pages = next; pagesUnsaved = !pages.isEmpty } }
+    func undo() { if let last = past.popLast() { future.append(pages); steps -= 1; pages = last; pagesUnsaved = !pages.isEmpty } }
+    func redo() { if let next = future.popLast() { past.append(pages); steps += 1; pages = next; pagesUnsaved = !pages.isEmpty } }
 
     /// Moves a page while it's being dragged. The whole drag is one undo step.
     func drag(_ id: UUID, over target: UUID, first: Bool) {
