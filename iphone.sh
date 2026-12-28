@@ -23,7 +23,7 @@ simulator() {
 
 if [[ "${1:-}" == test ]]; then
   xcrun --sdk iphonesimulator swiftc -swift-version 5 -target "$(uname -m)-apple-ios18.0-simulator" \
-    Sources/{Platform,Engine,Signature,DER,PDFFile,DigitalSigning,DigitalVerifier,Identities,Compressor}.swift Tests/*.swift -o "$work/tests"
+    Sources/{Platform,Models,Engine,Signature,DER,PDFFile,DigitalSigning,DigitalVerifier,Identities,Compressor}.swift Tests/*.swift -o "$work/tests"
   id=$(simulator)
   xcrun simctl spawn "$id" "$work/tests" "$work"
   exit

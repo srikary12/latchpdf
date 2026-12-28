@@ -208,6 +208,20 @@ let sealed = try SourceFile(name: "s", url: nil, colorIndex: 0, data: DigitalSig
 check("untouched signed file keeps its signature", !sp.losesSignatures && sp.untouchedData.map { DigitalVerifier.check($0) }?.first?.integrity == .intact)
 check("changed signed file warns", Array(sp.prefix(1)).losesSignatures)
 
+print("Placing a signature")
+func placed(_ w: CGFloat, _ h: CGFloat, turned: Int = 0) -> (share: CGFloat, inside: Bool, aspect: CGFloat) {
+    let doc = PDFDocument(), blank = PDFPage(); blank.setBounds(CGRect(x: 0, y: 0, width: w, height: h), for: .mediaBox); doc.insert(blank, at: 0)
+    var p = PDFEngine.pages(of: file(doc))[0]; p.extraRotation = turned
+    let s = p.displaySize, r = p.placing(ell, at: CGPoint(x: s.width - 1, y: 1)).rect.applying(p.pageToDisplay)
+    return (r.width / s.width, CGRect(origin: .zero, size: s).insetBy(dx: -0.5, dy: -0.5).contains(r), r.width / r.height)
+}
+let onA4 = placed(595, 842), onScan = placed(1700, 2400), onSmall = placed(200, 300), onTurned = placed(1700, 2400, turned: 90)
+check("a signature is a usual size on an ordinary page", (0.15...0.34).contains(onA4.share), "\(onA4.share)")
+check("it isn't tiny on a scan with huge pages", abs(onScan.share - onA4.share) < 0.05, "\(onScan.share) and \(onA4.share)")
+check("it isn't more than a third of a small page", onSmall.share <= 0.334, "\(onSmall.share)")
+check("placed at the edge, it stays on the page", [onA4, onScan, onSmall, onTurned].allSatisfy(\.inside))
+check("it keeps its proportions", [onA4, onScan, onSmall, onTurned].allSatisfy { abs($0.aspect - ell.aspect) < 0.01 })
+
 print("Images")
 let img = SignatureMaker.png(PDFEngine.render(pb[1], maxSide: 2400)!)!
 let idoc = try PDFEngine.documentFromImage(img)

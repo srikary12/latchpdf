@@ -31,6 +31,7 @@ private struct CompressWorkspace: View {
     @State private var nothing: UUID?
     @FocusState private var typing: Bool
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var settings: CompressSettings { store.compressSettings }
     private var shown: PageItem {
@@ -66,10 +67,12 @@ private struct CompressWorkspace: View {
 
     private var choices: some View {
         VStack(spacing: 0) {
-            // Stays in view while choosing.
-            outcome.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)
-            Divider()
+            if !textSize.isAccessibilitySize {      // stays in view while choosing
+                outcome.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)
+                Divider()
+            }
             List {
+                if textSize.isAccessibilitySize { Section { outcome } }      // very large text needs room to scroll
                 Section {
                     // While typing, only the size is shown, so the keyboard can't cover it.
                     ForEach(typing ? [] : CompressSettings.Mode.allCases, id: \.self) { m in
