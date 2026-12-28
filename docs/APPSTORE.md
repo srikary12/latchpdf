@@ -30,7 +30,8 @@ and **Mac Installer Distribution**.
 
 ## Each release
 
-1. Update `CFBundleShortVersionString` in `Resources/Info.plist` through a pull request, and merge it.
+1. Update `CFBundleShortVersionString` in `Resources/Info.plist` through a pull request, add that version's text and
+   screenshots to [the listing](../store/listing.md), and merge it.
 2. On an up-to-date `main`, run `make appstore`.
 3. Open Apple's **Transporter** app, sign in, add the `.pkg` and click **Deliver**. Apple checks it and emails you
    if there's a problem.
