@@ -58,7 +58,7 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
     private let sheet = UIView()
     private let picture = UIImageView()
     private let ink = MarkupOverlay()
-    private let drag = UIPanGestureRecognizer()
+    private let drag = DragRecognizer()
     private var page: PageItem?
     private var tool: PageTool = .select
     private var color: RGB = .black
@@ -169,8 +169,7 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g === drag else { return super.gestureRecognizerShouldBegin(g) }
         if tool.drags { return true }
-        let now = drag.location(in: sheet), t = drag.translation(in: sheet)
-        let from = CGPoint(x: now.x - t.x, y: now.y - t.y)
+        let from = drag.path.first ?? drag.location(in: sheet)
         return handle(at: from) != nil || hit(from) != nil
     }
 
@@ -194,13 +193,13 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
         let now = g.location(in: sheet)
         switch g.state {
         case .began:
-            let t = g.translation(in: sheet)
-            let from = CGPoint(x: now.x - t.x, y: now.y - t.y)      // where the finger went down
+            let from = drag.path.first ?? now
             start = pagePoint(from); last = start
             if tool.drags {
                 let box = CGRect(origin: start, size: .zero)
                 switch tool {
-                case .draw: ink.draft = Markup(kind: .ink, rect: box, points: [start], size: penWidth, color: color)
+                case .draw:
+                    ink.draft = Markup(kind: .ink, rect: box, size: penWidth, color: color)
                 case .highlight: ink.draft = Markup(kind: .highlight, rect: box, color: .yellow)
                 default: ink.draft = Markup(kind: tool == .redact ? .redact : .erase, rect: box)
                 }
@@ -232,7 +231,11 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
         let p = pagePoint(view)
         if let resizeAnchor { m = resized(m, from: resizeAnchor, to: view) }
         else if !tool.drags { m.move(dx: p.x - last.x, dy: p.y - last.y); last = p }
-        else if tool == .draw { m.points.append(p); m.rect = m.rect.union(CGRect(origin: p, size: .zero)) }
+        else if tool == .draw {
+            // The whole path, so it includes what was drawn before iOS decided this was a drag.
+            m.points = drag.path.map(pagePoint)
+            m.rect = m.points.reduce(CGRect(origin: start, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
+        }
         else { m.rect = CGRect(x: min(start.x, p.x), y: min(start.y, p.y), width: abs(p.x - start.x), height: abs(p.y - start.y)) }
         ink.draft = m
         ink.setNeedsDisplay()
@@ -247,6 +250,35 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
                         width: w, height: h).applying(ink.pageToView.inverted())
         return m
     }
+}
+
+/// Every point a finger has passed through, including those between screen updates, so quick strokes stay smooth.
+struct FingerPath {
+    private(set) var points: [CGPoint] = []
+    private weak var finger: UITouch?
+
+    mutating func begin(_ touch: UITouch, in view: UIView?) { finger = touch; points = [touch.location(in: view)] }
+    mutating func follow(_ touches: Set<UITouch>, _ event: UIEvent, in view: UIView?) {
+        guard let finger, touches.contains(finger) else { return }
+        points += (event.coalescedTouches(for: finger) ?? [finger]).map { $0.location(in: view) }
+    }
+}
+
+/// Remembers where the finger has been since it touched down. iOS only reports a drag once the finger has moved a
+/// little, and a redaction has to cover exactly what the person dragged across.
+private final class DragRecognizer: UIPanGestureRecognizer {
+    private var finger = FingerPath()
+    var path: [CGPoint] { finger.points }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if numberOfTouches == 0, let t = touches.first { finger.begin(t, in: view) }
+        super.touchesBegan(touches, with: event)
+    }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        finger.follow(touches, event, in: view)
+        super.touchesMoved(touches, with: event)
+    }
+    override func reset() { super.reset(); finger = FingerPath() }
 }
 
 /// Everything that's been added to the page, drawn over its picture.

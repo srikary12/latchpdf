@@ -93,8 +93,10 @@ extension PageItem {
     /// A signature centred on a point in display space, kept inside the page.
     func placing(_ signature: SignatureImage, at d: CGPoint) -> Markup {
         // About the size of a pen signature, but never larger than a third of a small page.
-        var w = min(160, displaySize.width / 3), h = w / signature.aspect
-        if h > 70 { h = 70; w = h * signature.aspect }
+        // 160 points on an ordinary page. Scans can have far bigger pages, where that would be tiny.
+        var w = min(max(160, displaySize.width * 0.26), displaySize.width / 3), h = w / signature.aspect
+        let tallest = max(70, displaySize.width * 0.11)
+        if h > tallest { h = tallest; w = h * signature.aspect }
         let x = min(max(d.x - w / 2, 0), displaySize.width - w), y = min(max(d.y - h / 2, 0), displaySize.height - h)
         return Markup(kind: .signature, rect: CGRect(x: x, y: y, width: w, height: h).applying(pageToDisplay.inverted()),
                       rotation: rotation, signature: signature)

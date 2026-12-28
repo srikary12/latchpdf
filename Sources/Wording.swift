@@ -118,7 +118,7 @@ extension SignatureReport {
                 out.append("Its post-quantum key isn’t on record yet. To record it, forget this signer and remember them again.")
             }
         }
-        if let d = claimedDate { out.append("Signed \(d.formatted(date: .long, time: .shortened)), according to the signer’s computer.") }
+        if let d = claimedDate { out.append("Signed \(d.formatted(date: .long, time: .shortened)), according to the signer’s device.") }
         if let r = reason { out.append("Reason: \(r)") }
         return out
     }

@@ -53,7 +53,7 @@ struct UnlockScreen: View {
             if !waiting.isEmpty {
                 Section {
                     if needsPassword {
-                        SecureField("Password", text: $password).focused($typing).submitLabel(.go).onSubmit(unlock)
+                        SecureField("Password", text: $password).accessibilityLabel("Password").focused($typing).submitLabel(.go).onSubmit(unlock)
                     }
                     Button(waiting.count == 1 ? "Unlock" : "Unlock \(waiting.count) PDFs", action: unlock)
                         .fontWeight(.semibold).disabled(needsPassword && password.isEmpty)

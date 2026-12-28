@@ -54,6 +54,7 @@ struct FinishSigningSheet: View {
     let pages: [PageItem]
     @State private var choice = SigningChoice()
     @State private var digital: Bool
+    @State private var asking = CertificatePrompts.Asking()
 
     init(pages: [PageItem]) {
         self.pages = pages
@@ -77,11 +78,12 @@ struct FinishSigningSheet: View {
                         .pickerStyle(.inline).labelsHidden()
                     } header: { Text("Does it also need a digital signature?") } footer: { Text("It shows who signed the file and whether it’s changed later.") }
                 }
-                if digital { SigningOptions(choice: $choice) }
+                if digital { SigningOptions(choice: $choice, asking: $asking) }
                 if pages.losesSignatures {
                     Section { Text("This PDF was already digitally signed. Because its pages have changed, the new copy won’t keep that signature. To keep it, digitally sign the original without placing anything on it.").font(.callout) }
                 }
             }
+            .modifier(CertificatePrompts(choice: $choice, asking: $asking))
             .navigationTitle(digitalOnly ? "Sign Digitally" : "Save Signed PDF").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -93,17 +95,48 @@ struct FinishSigningSheet: View {
     }
 }
 
+/// Everything that can pop up while choosing a certificate. It belongs to the whole form: attached to one section, iOS
+/// attaches it to every row, and opening one closes the form.
+private struct CertificatePrompts: ViewModifier {
+    struct CertificateFile: Identifiable { let id = UUID(); let data: Data }
+    struct Asking {
+        var creating = false
+        var picking = false
+        var opening: CertificateFile?
+        var deleting: SigningIdentity?
+        var problem: String?
+    }
+
+    @Binding var choice: SigningChoice
+    @Binding var asking: Asking
+    @ObservedObject private var store = IdentityStore.shared
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $asking.creating) { CreateCertificateSheet { choice.identity = $0; asking.problem = nil } }
+            .sheet(item: $asking.opening) { f in CertificatePasswordSheet(data: f.data) { choice.identity = $0; asking.problem = nil } }
+            .fileImporter(isPresented: $asking.picking, allowedContentTypes: [.pkcs12]) { result in
+                guard case .success(let url) = result else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do { asking.opening = CertificateFile(data: try Data(contentsOf: url)) } catch { asking.problem = error.localizedDescription }
+            }
+            .alert("Delete this certificate?", isPresented: isSet($asking.deleting), presenting: asking.deleting) { d in
+                Button("Delete", role: .destructive) {
+                    do { try store.delete(d) } catch { asking.problem = error.localizedDescription }
+                    choice.identity = store.identities.first?.id
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { d in Text("You won’t be able to sign as “\(d.info.name)” with it again, and this can’t be undone. Files you’ve already signed stay valid.") }
+    }
+}
+
 /// Certificate, reason and post-quantum options.
 private struct SigningOptions: View {
     @Binding var choice: SigningChoice
+    @Binding var asking: CertificatePrompts.Asking
     @ObservedObject private var store = IdentityStore.shared
-    @State private var creating = false
-    @State private var picking = false
-    @State private var opening: CertificateFile?
-    @State private var deleting: SigningIdentity?
-    @State private var problem: String?
 
-    private struct CertificateFile: Identifiable { let id = UUID(); let data: Data }
     private var current: SigningIdentity? { store.identities.first { $0.id == choice.identity } }
 
     var body: some View {
@@ -111,30 +144,15 @@ private struct SigningOptions: View {
             if !store.identities.isEmpty {
                 Picker("Sign as", selection: $choice.identity) { ForEach(store.identities) { Text($0.label).tag(Optional($0.id)) } }
             }
-            Button("Create a Certificate") { creating = true }.disabled(!IdentityStore.canCreate)
-            Button("Use a .p12 File") { picking = true }
-            if let current, current.source == .own { Button("Delete This Certificate", role: .destructive) { deleting = current } }
-            if let problem { Text(problem).foregroundStyle(.red) }
+            Button("Create a Certificate") { asking.creating = true }.disabled(!IdentityStore.canCreate)
+            Button("Use a .p12 File") { asking.picking = true }
+            if let current, current.source == .own { Button("Delete This Certificate", role: .destructive) { asking.deleting = current } }
+            if let problem = asking.problem { Text(problem).foregroundStyle(.red) }
         } header: { Text("Your certificate") } footer: {
             Text(current?.explanation ?? "You need a certificate to sign with. You can create one in a few seconds.")
         }
         .onAppear { store.reload(); if current == nil { choice.identity = store.identities.first?.id } }
         .onChange(of: choice.identity) { if !SigningChoice.kinds(for: current).contains(choice.kind) { choice.kind = .hybrid } }
-        .sheet(isPresented: $creating) { CreateCertificateSheet { choice.identity = $0; problem = nil } }
-        .sheet(item: $opening) { f in CertificatePasswordSheet(data: f.data) { choice.identity = $0; problem = nil } }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.pkcs12]) { result in
-            guard case .success(let url) = result else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do { opening = CertificateFile(data: try Data(contentsOf: url)) } catch { problem = error.localizedDescription }
-        }
-        .alert("Delete this certificate?", isPresented: isSet($deleting), presenting: deleting) { d in
-            Button("Delete", role: .destructive) {
-                do { try store.delete(d) } catch { problem = error.localizedDescription }
-                choice.identity = store.identities.first?.id
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { d in Text("You won’t be able to sign as “\(d.info.name)” with it again, and this can’t be undone. Files you’ve already signed stay valid.") }
 
         if !store.identities.isEmpty {
             Section { TextField("Reason (optional), such as “I approve this”", text: $choice.reason) }
@@ -216,7 +234,7 @@ struct SignaturePicker: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            if !signatures.all.isEmpty { ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(Array(signatures.all.enumerated()), id: \.element.id) { i, s in
                         Button { signatures.current = s } label: {
@@ -229,8 +247,9 @@ struct SignaturePicker: View {
                         .contextMenu { Button("Delete Signature", systemImage: "trash", role: .destructive) { deleting = s } }
                     }
                 }
-            }
-            Button("New") { creating = true }.accessibilityLabel("New signature")
+            } }
+            if signatures.all.isEmpty { Text("Create a signature, then tap the page to place it.").font(.footnote).foregroundStyle(.secondary); Spacer() }
+            Button(signatures.all.isEmpty ? "Create" : "New") { creating = true }.accessibilityLabel("New signature")
         }
         .alert("Delete this signature?", isPresented: isSet($deleting), presenting: deleting) { s in
             Button("Delete", role: .destructive) { do { try signatures.remove(s) } catch { store.message = error.localizedDescription } }
@@ -289,20 +308,8 @@ struct SignatureSheet: View {
     @ViewBuilder private var content: some View {
         switch mode {
         case .draw:
-            Canvas { context, size in
-                context.withCGContext { c in
-                    c.translateBy(x: 0, y: size.height); c.scaleBy(x: 1, y: -1)
-                    for s in strokes { Markup(kind: .ink, rect: .zero, points: s, size: 3, color: color).draw(in: c) }
-                }
-            }
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local).onChanged { g in
-                let p = CGPoint(x: g.location.x, y: pad.height - g.location.y)
-                if g.translation == .zero && g.location == g.startLocation { strokes.append([p]) }
-                else if strokes.isEmpty { strokes = [[p]] } else { strokes[strokes.count - 1].append(p) }
-            })
+            SignaturePad(strokes: $strokes, color: color)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { pad = $0 }
-            .accessibilityLabel("Signature pad").accessibilityAddTraits(.allowsDirectInteraction)
             if strokes.isEmpty { Text("Sign here with your finger").foregroundStyle(.gray).allowsHitTesting(false) }
         case .type: if let image = SignatureMaker.typed(text, font: font, color: color) { preview(image) }
         case .photo: if let photo { preview(photo) }
@@ -341,5 +348,63 @@ struct SignatureSheet: View {
         }
         guard let image else { problem = "There’s nothing to save yet."; return }
         do { try SignatureStore.shared.add(image); dismiss() } catch { problem = error.localizedDescription }
+    }
+}
+
+/// Where a signature is drawn. Strokes have up as positive, as on a PDF page.
+private struct SignaturePad: UIViewRepresentable {
+    @Binding var strokes: [[CGPoint]]
+    let color: RGB
+
+    func makeUIView(context: Context) -> Pad { Pad() }
+    func updateUIView(_ v: Pad, context: Context) {
+        v.strokes = strokes; v.color = color
+        v.drew = { strokes.append($0) }
+        v.setNeedsDisplay()
+    }
+
+    final class Pad: UIView {
+        var strokes: [[CGPoint]] = []
+        var color: RGB = .black
+        var drew: ([CGPoint]) -> Void = { _ in }
+        private let pen = Pen()
+
+        init() {
+            super.init(frame: .zero)
+            isOpaque = false; backgroundColor = .clear; contentMode = .redraw
+            isAccessibilityElement = true; accessibilityLabel = "Signature pad"; accessibilityTraits = .allowsDirectInteraction
+            pen.addTarget(self, action: #selector(moved))
+            addGestureRecognizer(pen)
+        }
+        required init?(coder: NSCoder) { fatalError("not used") }
+
+        private var current: [CGPoint] { pen.path.points.map { CGPoint(x: $0.x, y: bounds.height - $0.y) } }
+
+        @objc private func moved() {
+            if pen.state == .ended || pen.state == .cancelled { let done = current; strokes.append(done); drew(done) }
+            setNeedsDisplay()
+        }
+
+        override func draw(_ rect: CGRect) {
+            guard let c = UIGraphicsGetCurrentContext() else { return }
+            c.translateBy(x: 0, y: bounds.height); c.scaleBy(x: 1, y: -1)
+            let live = pen.state == .began || pen.state == .changed ? [current] : []
+            for s in strokes + live { Markup(kind: .ink, rect: .zero, points: s, size: 3, color: color).draw(in: c) }
+        }
+    }
+
+    /// Starts as soon as the finger lands, so a downward stroke doesn't drag the sheet instead.
+    private final class Pen: UIGestureRecognizer {
+        private(set) var path = FingerPath()
+        private weak var finger: UITouch?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard finger == nil, let t = touches.first else { touches.forEach { ignore($0, for: event) }; return }
+            finger = t; path.begin(t, in: view); state = .began
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { path.follow(touches, event, in: view); state = .changed }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .ended }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .cancelled }
+        override func reset() { super.reset(); finger = nil }
     }
 }

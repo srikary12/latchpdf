@@ -4,6 +4,8 @@ import SwiftUI
 struct VerifyScreen: View {
     @EnvironmentObject private var store: PhoneStore
     @ObservedObject private var identities = IdentityStore.shared
+    @State private var remembering: SignatureReport?
+    @State private var name = ""
 
     var body: some View {
         NavigationStack {
@@ -11,7 +13,7 @@ struct VerifyScreen: View {
                 if let file = store.checked {
                     List {
                         Section { Text(file.summary) } header: { Text(file.name).textCase(nil) }
-                        ForEach(file.reports) { SignatureSection(report: $0) }
+                        ForEach(file.reports) { r in SignatureSection(report: r) { name = r.certificate?.name ?? ""; remembering = r } }
                     }
                 } else {
                     EmptyTool(icon: "checkmark.seal", title: "Check signatures", detail: "See who digitally signed a PDF and whether it has changed since.") { store.choose(for: .verify) }
@@ -26,14 +28,23 @@ struct VerifyScreen: View {
             }
         }
         .onChange(of: identities.remembered) { store.recheck() }
+        .alert("Remember this signer?", isPresented: isSet($remembering), presenting: remembering) { r in
+            TextField("Name", text: $name)
+            Button("Remember") {
+                guard let c = r.certificate else { return }
+                do { try identities.remember(c, as: name, postQuantum: r.postQuantumCertificate) } catch { store.message = error.localizedDescription }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Anyone can put any name on a certificate. First ask the person to read you their fingerprint, by phone or face to face, and check it matches the one shown here.")
+        }
     }
 }
 
 private struct SignatureSection: View {
     @EnvironmentObject private var store: PhoneStore
     let report: SignatureReport
-    @State private var remembering = false
-    @State private var name = ""
+    let remember: () -> Void
 
     var body: some View {
         Section {
@@ -46,17 +57,10 @@ private struct SignatureSection: View {
                 }
             }
             if report.later == .changes { Button("Get the Version They Signed") { store.saveSignedVersion(report) } }
-            if report.canRemember { Button("Remember This Signer") { name = report.certificate?.name ?? ""; remembering = true } }
-            if case .remembered = report.identity, let c = report.certificate { Button("Forget This Signer") { attempt { try IdentityStore.shared.forget(c) } } }
-        }
-        .alert("Remember this signer?", isPresented: $remembering) {
-            TextField("Name", text: $name)
-            Button("Remember") { if let c = report.certificate { attempt { try IdentityStore.shared.remember(c, as: name, postQuantum: report.postQuantumCertificate) } } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Anyone can put any name on a certificate. First ask the person to read you their fingerprint, by phone or face to face, and check it matches the one shown here.")
+            if report.canRemember { Button("Remember This Signer") { remember() } }
+            if case .remembered = report.identity, let c = report.certificate {
+                Button("Forget This Signer") { do { try IdentityStore.shared.forget(c) } catch { store.message = error.localizedDescription } }
+            }
         }
     }
-
-    private func attempt(_ work: () throws -> Void) { do { try work() } catch { store.message = error.localizedDescription } }
 }

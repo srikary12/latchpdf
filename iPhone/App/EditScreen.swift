@@ -190,7 +190,7 @@ private struct PageEditorScreen: View {
         NavigationStack {
             if let i = store.pages.firstIndex(where: { $0.id == current }) {
                 PageWorkspace(page: store.pages[i], tools: PageTool.allCases, commit: { store.setMarkups($0, for: current) }, tool: $tool)
-                    .navigationTitle("Page \(i + 1) of \(store.pages.count)").navigationBarTitleDisplayMode(.inline)
+                    .navigationTitle("\(i + 1) of \(store.pages.count)").navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItemGroup(placement: .topBarLeading) {
                             Button("Previous Page", systemImage: "chevron.left") { current = store.pages[i - 1].id }.disabled(i == 0)
@@ -257,7 +257,7 @@ private struct LockedSheet: View {
             Form {
                 Section {
                     ForEach(store.locked) { f in Label(f.name, systemImage: "lock.fill") }
-                    SecureField("Password", text: $password).focused($typing).submitLabel(.go).onSubmit(open)
+                    SecureField("Password", text: $password).accessibilityLabel("Password").focused($typing).submitLabel(.go).onSubmit(open)
                 } footer: { if failed { Text("That password didn’t work.").foregroundStyle(.red) } }
             }
             .navigationTitle(store.locked.count == 1 ? "This PDF is locked" : "These PDFs are locked").navigationBarTitleDisplayMode(.inline)

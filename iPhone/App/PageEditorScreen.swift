@@ -31,7 +31,7 @@ struct PageWorkspace: View {
             options.frame(minHeight: 48).padding(.horizontal, 12)
             Divider()
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) { ForEach(tools) { t in toolButton(t) } }.padding(.horizontal, 8).padding(.vertical, 6)
+                HStack(spacing: 2) { ForEach(tools) { t in toolButton(t) } }.padding(.horizontal, 6).padding(.vertical, 6)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
@@ -55,7 +55,7 @@ struct PageWorkspace: View {
                 Image(systemName: t.icon).font(.system(size: 19)).frame(height: 24)
                 Text(t.title).font(.caption2)
             }
-            .frame(minWidth: 56, minHeight: 46)
+            .frame(minWidth: 52, minHeight: 46)
             .foregroundStyle(tool == t ? Color.accentColor : .primary)
             .background(tool == t ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())

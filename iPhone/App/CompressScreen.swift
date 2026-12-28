@@ -40,15 +40,17 @@ private struct CompressWorkspace: View {
     var body: some View {
         VStack(spacing: 0) {
             if !typing { preview }
+            outcome.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)      // stays in view while choosing
+            Divider()
             List {
-                Section { outcome }
                 Section {
-                    ForEach(CompressSettings.Mode.allCases, id: \.self) { m in
+                    // While typing, only the size is shown, so the keyboard can't cover it.
+                    ForEach(typing ? [] : CompressSettings.Mode.allCases, id: \.self) { m in
                         Button { store.compressSettings.mode = m } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(m.title).foregroundStyle(Color.primary)
-                                    Text(m.detail).font(.footnote).foregroundStyle(.secondary)
+                                    Text(m.detail).font(.footnote).foregroundStyle(Color.secondary)
                                 }
                                 Spacer()
                                 if settings.mode == m { Image(systemName: "checkmark").fontWeight(.semibold) }
@@ -96,6 +98,11 @@ private struct CompressWorkspace: View {
                 Text("Up to")
                 TextField("Size", text: $store.compressSettings.number).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($typing)
                     .textFieldStyle(.roundedBorder).frame(width: 90).accessibilityLabel("Largest size")
+                    // Tapping it selects the number, so typing replaces it.
+                    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+                        guard let f = note.object as? UITextField, f.keyboardType == .decimalPad else { return }
+                        DispatchQueue.main.async { f.selectedTextRange = f.textRange(from: f.beginningOfDocument, to: f.endOfDocument) }
+                    }
                 Picker("Unit", selection: $store.compressSettings.unit) { Text("KB").tag(CompressSettings.Unit.kb); Text("MB").tag(CompressSettings.Unit.mb) }
                     .labelsHidden().pickerStyle(.segmented).fixedSize()
                 Spacer()
@@ -110,7 +117,7 @@ private struct CompressWorkspace: View {
 
     @ViewBuilder private var outcome: some View {
         if store.isCompressing || (store.compressed == nil && settings.choice != nil) {
-            HStack(spacing: 10) { ProgressView(); Text("Compressing…").foregroundStyle(.secondary) }.frame(minHeight: 44)
+            HStack(spacing: 10) { ProgressView(); Text("Compressing…").foregroundStyle(.secondary) }
         } else if let done = store.compressed {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -123,6 +130,6 @@ private struct CompressWorkspace: View {
                 }
             }
             .accessibilityElement(children: .combine)
-        }
+        } else { Text("Choose a size below.").foregroundStyle(.secondary) }
     }
 }
