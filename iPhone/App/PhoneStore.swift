@@ -65,6 +65,24 @@ final class PhoneStore: ObservableObject {
     @Published var arrived: OpenedFile?
     @Published var busy = false
 
+    // MARK: One thing on screen at a time
+
+    /// Goes up when a file arrives from another app, so screens close whatever is covering them.
+    @Published private(set) var arrivals = 0
+    private var settled = Date.distantPast
+
+    /// Call when a sheet or alert starts to close. iOS silently drops one that's shown before the last has gone.
+    func closingSomething() { settled = Date() + 0.7 }
+
+    private func whenSettled(_ show: @escaping () -> Void) {
+        let wait = settled.timeIntervalSinceNow
+        guard wait > 0 else { return show() }
+        Task { try? await Task.sleep(for: .seconds(wait)); show() }
+    }
+
+    private func show(_ f: Finished) { whenSettled { [self] in finished = f } }
+    func tell(_ text: String) { whenSettled { [self] in message = text } }
+
     // MARK: Choosing files
 
     @Published var isPicking = false
@@ -81,7 +99,7 @@ final class PhoneStore: ObservableObject {
 
     func picked(_ result: Result<[URL], Error>) {
         switch result {
-        case .failure(let e): message = e.localizedDescription
+        case .failure(let e): tell(e.localizedDescription)
         case .success(let urls):
             let target = pickingFor
             Task {
@@ -109,7 +127,7 @@ final class PhoneStore: ObservableObject {
                 files.append(OpenedFile(name: url.lastPathComponent, data: data))
             } catch { problems.append("\(url.lastPathComponent): \(error.localizedDescription)") }
         }
-        if !problems.isEmpty { message = problems.joined(separator: "\n") }
+        if !problems.isEmpty { tell(problems.joined(separator: "\n")) }
         return files
     }
 
@@ -117,7 +135,13 @@ final class PhoneStore: ObservableObject {
     func receive(_ url: URL) async {
         guard url.isFileURL, let file = await read([url]).first else { return }
         TemporaryFiles.removeIfCopied(url)
-        arrived = file
+        arrivals += 1
+        isPicking = false
+        finished = nil
+        question = nil
+        message = nil
+        closingSomething()
+        whenSettled { [self] in arrived = file }
     }
 
     func open(_ files: [OpenedFile], in target: Tool) {
@@ -133,13 +157,15 @@ final class PhoneStore: ObservableObject {
 
     private func ask(ifUnsaved unsaved: Bool, _ name: String, then perform: @escaping () -> Void) {
         guard unsaved else { return perform() }
-        question = Question(title: "Close “\(name)” without saving?", detail: "Your changes will be lost. The original file is unchanged.",
-                            action: "Close Without Saving", perform: perform)
+        let q = Question(title: "Close “\(name)” without saving?", detail: "Your changes will be lost. The original file is unchanged.",
+                         action: "Close Without Saving", perform: perform)
+        whenSettled { [self] in question = q }
     }
 
     private func offerUnlock(_ file: OpenedFile, then target: Tool) {
-        question = Question(title: "“\(file.name)” is protected", detail: "Unlock it first. You can then take it straight to \(target.title).",
-                            action: "Go to Unlock", destructive: false) { self.open([file], in: .unlock) }
+        let q = Question(title: "“\(file.name)” is protected", detail: "Unlock it first. You can then take it straight to \(target.title).",
+                         action: "Go to Unlock", destructive: false) { self.open([file], in: .unlock) }
+        whenSettled { [self] in question = q }
     }
 
     private func base(_ name: String) -> String { (name as NSString).deletingPathExtension }
@@ -151,7 +177,7 @@ final class PhoneStore: ObservableObject {
         guard !busy else { return }
         busy = true
         Task {
-            do { try await body() } catch { message = error.localizedDescription }
+            do { try await body() } catch { tell(error.localizedDescription) }
             busy = false
         }
     }
@@ -186,8 +212,8 @@ final class PhoneStore: ObservableObject {
             }
             guard !ready.isEmpty else { return }
             let ids = Set(ready.map(\.0)), done = { [self] in jobs.removeAll { ids.contains($0.id) } }
-            finished = Finished(title: ready.count == 1 ? "Unlocked" : "\(ready.count) PDFs unlocked", files: ready.map(\.1),
-                                next: ready.count == 1 ? [.edit, .compress, .sign] : [.edit], saved: done, moved: done)
+            show(Finished(title: ready.count == 1 ? "Unlocked" : "\(ready.count) PDFs unlocked", files: ready.map(\.1),
+                                next: ready.count == 1 ? [.edit, .compress, .sign] : [.edit], saved: done, moved: done))
         }
     }
 
@@ -259,7 +285,7 @@ final class PhoneStore: ObservableObject {
                     if let items { nextColor += 1; change { $0 += items } } else { locked.append(file) }
                 } catch { problems.append("\(file.name): \(error.localizedDescription)") }
             }
-            if !problems.isEmpty { message = problems.joined(separator: "\n") }
+            if !problems.isEmpty { tell(problems.joined(separator: "\n")) }
         }
     }
 
@@ -286,8 +312,8 @@ final class PhoneStore: ObservableObject {
         let name = named(sources.first?.source.name ?? "Document", sources.count > 1 ? "merged" : "edited")
         work { [self] in
             let data = try await PDFEngine.run { try PDFEngine.build(items, password: password) }
-            finished = Finished(title: "Your PDF is ready", files: [OpenedFile(name: name, data: data, unsaved: true)],
-                                next: password == nil ? [.compress, .sign] : [], saved: { [self] in if ids == nil { pagesUnsaved = false } })
+            show(Finished(title: "Your PDF is ready", files: [OpenedFile(name: name, data: data, unsaved: true)],
+                                next: password == nil ? [.compress, .sign] : [], saved: { [self] in if ids == nil { pagesUnsaved = false } }))
         }
     }
 
@@ -338,7 +364,7 @@ final class PhoneStore: ObservableObject {
             } catch {
                 guard !cancel.isCancelled else { return }
                 compressed = nil
-                message = error.localizedDescription
+                tell(error.localizedDescription)
             }
             isCompressing = false
         }
@@ -352,8 +378,8 @@ final class PhoneStore: ObservableObject {
     func saveCompressed() {
         guard canSaveCompressed, let file = compressing, let done = compressed else { return }
         let name = done.result.unchanged ? file.name : named(file.name, "compressed")
-        finished = Finished(title: "Your PDF is ready", files: [OpenedFile(name: name, data: done.result.data, unsaved: true)], next: [.edit, .sign],
-                            saved: { [self] in if compressing?.id == file.id { compressing?.unsaved = false } }, moved: { [self] in endCompressing() })
+        show(Finished(title: "Your PDF is ready", files: [OpenedFile(name: name, data: done.result.data, unsaved: true)], next: [.edit, .sign],
+                            saved: { [self] in if compressing?.id == file.id { compressing?.unsaved = false } }, moved: { [self] in endCompressing() }))
     }
 
     func closeCompressing() { ask(ifUnsaved: compressing?.unsaved ?? false, compressing?.name ?? "") { [self] in endCompressing() } }
@@ -404,14 +430,14 @@ final class PhoneStore: ObservableObject {
             var data: Data
             if let same = file.pages.untouchedData { data = same } else { data = try await PDFEngine.run { try PDFEngine.build(file.pages, password: nil) } }
             if let choice { data = try await sign(data, choice) }
-            finished = Finished(title: choice == nil ? "Your PDF is ready" : "Signed", files: [OpenedFile(name: named(file.name, "signed"), data: data, unsaved: true)],
+            show(Finished(title: choice == nil ? "Your PDF is ready" : "Signed", files: [OpenedFile(name: named(file.name, "signed"), data: data, unsaved: true)],
                                 next: choice == nil ? [.compress] : [.verify],
                                 saved: { [self] in
                                     guard signing?.id == file.id else { return }
                                     // Close a digitally signed file, so signing again starts from the signed copy.
                                     if choice == nil { signing?.unsaved = false } else { signing = nil }
                                 },
-                                moved: { [self] in if signing?.id == file.id, choice == nil { signing = nil } })
+                                moved: { [self] in if signing?.id == file.id, choice == nil { signing = nil } }))
         }
     }
 
@@ -443,6 +469,6 @@ final class PhoneStore: ObservableObject {
 
     func saveSignedVersion(_ report: SignatureReport) {
         guard let file = checked else { return }
-        finished = Finished(title: "The version they signed", files: [OpenedFile(name: named(file.name, "as signed"), data: file.data.prefix(report.signedLength))])
+        show(Finished(title: "The version they signed", files: [OpenedFile(name: named(file.name, "as signed"), data: file.data.prefix(report.signedLength))]))
     }
 }

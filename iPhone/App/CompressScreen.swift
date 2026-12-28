@@ -30,6 +30,7 @@ private struct CompressWorkspace: View {
     @State private var showOriginal = false
     @State private var nothing: UUID?
     @FocusState private var typing: Bool
+    @Environment(\.verticalSizeClass) private var height
 
     private var settings: CompressSettings { store.compressSettings }
     private var shown: PageItem {
@@ -38,9 +39,35 @@ private struct CompressWorkspace: View {
     }
 
     var body: some View {
+        Group {
+            if height == .compact {      // sideways: side by side
+                HStack(spacing: 0) {
+                    if !typing { preview; Divider() }
+                    choices
+                }
+            } else {
+                VStack(spacing: 0) {
+                    if !typing { preview }
+                    choices
+                }
+            }
+        }
+        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { typing = false } } }
+        .onChange(of: settings.mode) {
+            if settings.mode == .size && settings.number.isEmpty { store.compressSettings.fill(file.limits.last ?? max(1000, file.data.count / 2)) }
+        }
+        // Wait for a pause in typing, so "1" isn't tried on the way to "150".
+        .task(id: settings.choice) {
+            guard let choice = settings.choice else { return }
+            if settings.mode == .size { try? await Task.sleep(for: .milliseconds(500)) }
+            if !Task.isCancelled { store.compress(choice) }
+        }
+    }
+
+    private var choices: some View {
         VStack(spacing: 0) {
-            if !typing { preview }
-            outcome.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)      // stays in view while choosing
+            // Stays in view while choosing.
+            outcome.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 8)
             Divider()
             List {
                 Section {
@@ -63,16 +90,6 @@ private struct CompressWorkspace: View {
                 }
             }
             .listSectionSpacing(.compact)
-        }
-        .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { typing = false } } }
-        .onChange(of: settings.mode) {
-            if settings.mode == .size && settings.number.isEmpty { store.compressSettings.fill(file.limits.last ?? max(1000, file.data.count / 2)) }
-        }
-        // Wait for a pause in typing, so "1" isn't tried on the way to "150".
-        .task(id: settings.choice) {
-            guard let choice = settings.choice else { return }
-            if settings.mode == .size { try? await Task.sleep(for: .milliseconds(500)) }
-            if !Task.isCancelled { store.compress(choice) }
         }
     }
 

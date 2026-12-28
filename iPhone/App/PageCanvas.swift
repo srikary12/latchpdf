@@ -33,6 +33,7 @@ struct PageCanvas: UIViewRepresentable {
     var tool: PageTool = .select
     var color: RGB = .black
     var penWidth: CGFloat = 2
+    var fillsWidth = false
     @Binding var selected: UUID?
     var zoomed: (CGFloat) -> Void = { _ in }
     var tapped: (CGPoint) -> Void = { _ in }
@@ -43,6 +44,7 @@ struct PageCanvas: UIViewRepresentable {
 
     func updateUIView(_ v: PageCanvasView, context: Context) {
         v.select = { selected = $0 }
+        v.fillsWidth = fillsWidth && context.environment.verticalSizeClass == .compact
         v.zoomed = zoomed; v.tapped = tapped; v.editText = editText; v.commit = commit
         v.show(page, image, tool: tool, color: color, penWidth: penWidth, selected: selected)
     }
@@ -65,6 +67,7 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
     private var penWidth: CGFloat = 2
     private var last = CGPoint.zero
     private var start = CGPoint.zero
+    fileprivate var fillsWidth = false { didSet { if fillsWidth != oldValue { setNeedsLayout() } } }
     private var resizeAnchor: CGPoint?      // the corner that stays put, in the sheet's coordinates
 
     init() {
@@ -114,7 +117,9 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let page, bounds.width > 0 else { return }
-        let s = page.displaySize, fit = max(0.01, min((bounds.width - 24) / max(s.width, 1), (bounds.height - 24) / max(s.height, 1)))
+        let s = page.displaySize, across = (bounds.width - 24) / max(s.width, 1), down = (bounds.height - 24) / max(s.height, 1)
+        // The whole page, unless the phone is sideways and that would be too small to use.
+        let fit = max(0.01, fillsWidth ? across : min(across, down))
         let size = CGSize(width: s.width * fit, height: s.height * fit)
         if abs(size.width - laidOut.width) > 0.5 || abs(size.height - laidOut.height) > 0.5 {
             zoomScale = 1
@@ -125,6 +130,8 @@ final class PageCanvasView: UIScrollView, UIScrollViewDelegate, UIGestureRecogni
             ink.scale = fit
             contentSize = size
             sharpen()
+            centre()
+            contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
         }
         centre()
     }
@@ -329,7 +336,7 @@ struct LivePage: View {
     var tool: PageTool = .select
     var color: RGB = .black
     var penWidth: CGFloat = 2
-    var includeMarkups = false
+    var fillsWidth = false
     @Binding var selected: UUID?
     var tapped: (CGPoint) -> Void = { _ in }
     var editText: (Markup) -> Void = { _ in }
@@ -340,7 +347,7 @@ struct LivePage: View {
     private struct Key: Hashable { let id: UUID; let rotation: Int; let pixels: Int }
 
     var body: some View {
-        PageCanvas(page: page, image: image, tool: tool, color: color, penWidth: penWidth, selected: $selected,
+        PageCanvas(page: page, image: image, tool: tool, color: color, penWidth: penWidth, fillsWidth: fillsWidth, selected: $selected,
                    zoomed: { p in let p = max(1200, (p / 400).rounded(.up) * 400); if p != pixels { DispatchQueue.main.async { pixels = p } } },
                    tapped: tapped, editText: editText, commit: commit)
             .task(id: Key(id: page.id, rotation: page.rotation, pixels: Int(pixels))) {

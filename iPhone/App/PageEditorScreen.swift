@@ -9,6 +9,7 @@ struct TextDraft: Identifiable {
 
 /// One page with tools for adding to it. Used by both Edit and Sign.
 struct PageWorkspace: View {
+    @EnvironmentObject private var store: PhoneStore
     let page: PageItem
     let tools: [PageTool]
     let commit: ([Markup]) -> Void
@@ -20,21 +21,31 @@ struct PageWorkspace: View {
     @State private var writing: TextDraft?
     @State private var creatingSignature = false
     @ObservedObject private var signatures = SignatureStore.shared
+    @Environment(\.verticalSizeClass) private var height
 
     private var chosen: Markup? { page.markups.first { $0.id == selected } }
 
     var body: some View {
         VStack(spacing: 0) {
-            LivePage(page: page, tool: tool, color: color, penWidth: penWidth, selected: $selected, tapped: tap,
+            LivePage(page: page, tool: tool, color: color, penWidth: penWidth, fillsWidth: true, selected: $selected, tapped: tap,
                      editText: { writing = TextDraft(existing: $0) }, commit: commit)
             Divider()
-            options.frame(minHeight: 48).padding(.horizontal, 12)
-            Divider()
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) { ForEach(tools) { t in toolButton(t) } }.padding(.horizontal, 6).padding(.vertical, 6)
+            if height == .compact {      // sideways: one row, so the page gets the room
+                HStack(spacing: 12) {
+                    HStack(spacing: 2) { ForEach(tools) { t in toolButton(t) } }.fixedSize()
+                    options.frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 2)
+            } else {
+                options.frame(minHeight: 48).padding(.horizontal, 12)
+                Divider()
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 2) { ForEach(tools) { t in toolButton(t) } }.padding(.horizontal, 6).padding(.vertical, 6)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
+        .toolbar(height == .compact ? .hidden : .automatic, for: .tabBar)
         .background(Color(.systemBackground))
         .sheet(item: $writing) { d in
             TextSheet(draft: d, size: d.existing?.size ?? textSize, color: d.existing?.color ?? color) { text, size, c in
@@ -43,6 +54,7 @@ struct PageWorkspace: View {
             }
         }
         .sheet(isPresented: $creatingSignature) { SignatureSheet() }
+        .onChange(of: store.arrivals) { writing = nil; creatingSignature = false }
     }
 
     private func toolButton(_ t: PageTool) -> some View {

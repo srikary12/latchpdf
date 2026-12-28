@@ -32,7 +32,7 @@ struct VerifyScreen: View {
             TextField("Name", text: $name)
             Button("Remember") {
                 guard let c = r.certificate else { return }
-                do { try identities.remember(c, as: name, postQuantum: r.postQuantumCertificate) } catch { store.message = error.localizedDescription }
+                do { try identities.remember(c, as: name, postQuantum: r.postQuantumCertificate) } catch { store.tell(error.localizedDescription) }
             }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
@@ -59,7 +59,7 @@ private struct SignatureSection: View {
             if report.later == .changes { Button("Get the Version They Signed") { store.saveSignedVersion(report) } }
             if report.canRemember { Button("Remember This Signer") { remember() } }
             if case .remembered = report.identity, let c = report.certificate {
-                Button("Forget This Signer") { do { try IdentityStore.shared.forget(c) } catch { store.message = error.localizedDescription } }
+                Button("Forget This Signer") { do { try IdentityStore.shared.forget(c) } catch { store.tell(error.localizedDescription) } }
             }
         }
     }

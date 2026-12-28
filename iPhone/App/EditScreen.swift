@@ -35,6 +35,7 @@ struct EditScreen: View {
         .photosPicker(isPresented: $choosingPhotos, selection: $photos, matching: .images)
         .onChange(of: photos) { if !photos.isEmpty { let p = photos; photos = []; Task { await addPhotos(p) } } }
         .onChange(of: store.pages.isEmpty) { if store.pages.isEmpty { selecting = false; chosen = [] } }
+        .onChange(of: store.arrivals) { editing = nil; saving = false; choosingPhotos = false; store.locked = [] }
         .fullScreenCover(item: $editing) { PageEditorScreen(first: $0.id) }
         .sheet(isPresented: $saving) { SavePagesSheet(chosen: selecting && !chosen.isEmpty ? chosen : nil) }
         .sheet(isPresented: Binding(get: { !store.locked.isEmpty && store.tool == .edit && !store.busy }, set: { if !$0 { store.locked = [] } })) { LockedSheet() }
@@ -45,7 +46,7 @@ struct EditScreen: View {
         for (i, item) in items.enumerated() {
             if let data = try? await item.loadTransferable(type: Data.self) { files.append(OpenedFile(name: "Photo \(i + 1)", data: data)) }
         }
-        if files.count < items.count { store.message = "Some photos couldn’t be read." }
+        if files.count < items.count { store.tell("Some photos couldn’t be read.") }
         if !files.isEmpty { store.add(files) }
     }
 
@@ -223,8 +224,8 @@ private struct SavePagesSheet: View {
                 Section {
                     Toggle("Lock it with a password", isOn: $protects.animation())
                     if protects {
-                        SecureField("Password", text: $password).textContentType(.newPassword)
-                        SecureField("Password again", text: $again).textContentType(.newPassword)
+                        SecureField("Password", text: $password).accessibilityLabel("Password").textContentType(.newPassword)
+                        SecureField("Password again", text: $again).accessibilityLabel("Password again").textContentType(.newPassword)
                     }
                 } header: { Text(pages.count == 1 ? "1 page" : "\(pages.count) pages") } footer: {
                     if protects { Text(!again.isEmpty && again != password ? "The passwords don’t match." : "LatchPDF can’t recover a forgotten password.") }
@@ -237,7 +238,7 @@ private struct SavePagesSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Continue") { dismiss(); store.savePages(chosen, password: protects ? password : nil) }
+                    Button("Continue") { dismiss(); store.closingSomething(); store.savePages(chosen, password: protects ? password : nil) }
                         .disabled(protects && (password.isEmpty || password != again))
                 }
             }

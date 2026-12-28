@@ -51,9 +51,9 @@ struct FinishedSheet: View {
                     Button { sharing = true } label: { Label("Share", systemImage: "square.and.arrow.up") }
                 }
                 .disabled(urls.isEmpty)
-                if !finished.next.isEmpty {
+                if !next.isEmpty {
                     Section("Keep working on it") {
-                        ForEach(finished.next, id: \.self) { t in Button(t.action) { move(to: t) } }
+                        ForEach(next, id: \.self) { t in Button(t.action) { move(to: t) } }
                     }
                 }
                 if let problem { Text(problem).foregroundStyle(.red) }
@@ -68,11 +68,15 @@ struct FinishedSheet: View {
         .sheet(isPresented: $sharing) { ShareSheet(urls: urls) { if $0 { markSaved() } }.ignoresSafeArea().presentationDetents([.medium, .large]) }
     }
 
+    /// Verify only reads files, so a signed copy has to be saved before going there or it would be lost.
+    private var next: [PhoneStore.Tool] { finished.next.filter { $0 != .verify || isSaved } }
+
     private func markSaved() { isSaved = true; finished.saved() }
 
     private func move(to tool: PhoneStore.Tool) {
         let files = finished.files.map { OpenedFile(name: $0.name, data: $0.data, unsaved: !isSaved) }
         dismiss()
+        store.closingSomething()
         finished.moved()
         store.open(files, in: tool)
     }

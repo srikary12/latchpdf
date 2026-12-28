@@ -32,12 +32,12 @@ struct RootView: View {
         }
         .sheet(item: $store.finished) { FinishedSheet(finished: $0) }
         .alert(store.question?.title ?? "", isPresented: isSet($store.question), presenting: store.question) { q in
-            Button(q.action, role: q.destructive ? .destructive : nil) { q.perform() }
-            Button("Cancel", role: .cancel) {}
+            Button(q.action, role: q.destructive ? .destructive : nil) { store.closingSomething(); q.perform() }
+            Button("Cancel", role: .cancel) { store.closingSomething() }
         } message: { Text($0.detail) }
-        .alert("Something went wrong", isPresented: isSet($store.message)) { Button("OK") {} } message: { Text(store.message ?? "") }
+        .alert("Something went wrong", isPresented: isSet($store.message)) { Button("OK") { store.closingSomething() } } message: { Text(store.message ?? "") }
         .confirmationDialog(store.arrived?.name ?? "", isPresented: isSet($store.arrived), titleVisibility: .visible, presenting: store.arrived) { file in
-            ForEach(file.isPDF ? PhoneStore.Tool.allCases : [.edit], id: \.self) { t in Button(t.action) { store.open([file], in: t) } }
+            ForEach(file.isPDF ? PhoneStore.Tool.allCases : [.edit], id: \.self) { t in Button(t.action) { store.closingSomething(); store.open([file], in: t) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in Text("What would you like to do with it?") }
     }

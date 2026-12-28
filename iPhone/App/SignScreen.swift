@@ -33,6 +33,7 @@ struct SignScreen: View {
             }
         }
         .onChange(of: store.signing?.id) { tool = .sign }
+        .onChange(of: store.arrivals) { finishing = false }
         .sheet(isPresented: $finishing) { if let file = store.signing { FinishSigningSheet(pages: file.pages) } }
     }
 
@@ -88,7 +89,7 @@ struct FinishSigningSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(digital ? "Sign" : "Continue") { dismiss(); store.saveSigning(digital ? choice : nil) }.disabled(digital && choice.identity == nil)
+                    Button(digital ? "Sign" : "Continue") { dismiss(); store.closingSomething(); store.saveSigning(digital ? choice : nil) }.disabled(digital && choice.identity == nil)
                 }
             }
         }
@@ -210,18 +211,21 @@ private struct CertificatePasswordSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { SecureField("Password", text: $password) } footer: { Text("It’s available until LatchPDF closes. Nothing is saved.") }
-                if let problem { Text(problem).foregroundStyle(.red) }
+                Section { SecureField("Password", text: $password).accessibilityLabel("Password").submitLabel(.go).onSubmit(open) } footer: {
+                    if let problem { Text(problem).foregroundStyle(.red) } else { Text("It’s available until LatchPDF closes. Nothing is saved.") }
+                }
             }
             .navigationTitle("Open Certificate File").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Open") { do { opened(try IdentityStore.shared.open(data, password: password)); dismiss() } catch { problem = error.localizedDescription } }
-                }
+                ToolbarItem(placement: .confirmationAction) { Button("Open", action: open) }
             }
         }
         .presentationDetents([.medium])
+    }
+
+    private func open() {
+        do { opened(try IdentityStore.shared.open(data, password: password)); dismiss() } catch { problem = error.localizedDescription; password = "" }
     }
 }
 
@@ -252,7 +256,7 @@ struct SignaturePicker: View {
             Button(signatures.all.isEmpty ? "Create" : "New") { creating = true }.accessibilityLabel("New signature")
         }
         .alert("Delete this signature?", isPresented: isSet($deleting), presenting: deleting) { s in
-            Button("Delete", role: .destructive) { do { try signatures.remove(s) } catch { store.message = error.localizedDescription } }
+            Button("Delete", role: .destructive) { do { try signatures.remove(s) } catch { store.tell(error.localizedDescription) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in Text("It’s removed from LatchPDF for good. Pages you’ve already signed keep it.") }
     }
