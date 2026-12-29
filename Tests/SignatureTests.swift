@@ -97,7 +97,8 @@ func runSignatureTests(_ out: URL) throws {
     func worst(_ d: Data) -> SignatureReport? { DigitalVerifier.check(d, mine: [print1]).first }
     let f = try PDFFile(one), v = f.signatureFields().signed[0].value, br = v["ByteRange"]!.array!.compactMap(\.int)
     var hits = 0, wrong = 0
-    for i in stride(from: 9, to: one.count, by: max(1, one.count / 400)) where i < br[1] || i >= br[2] {
+    let signed = Array(9..<br[1]) + Array(br[2]..<one.count)
+    for i in stride(from: 0, to: signed.count, by: max(1, signed.count / 150)).map({ signed[$0] }) {
         var d = one
         d[i] ^= 1
         hits += 1
