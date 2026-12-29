@@ -13,9 +13,10 @@ export DEVELOPER_DIR=$xcode
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 simulator() {
-  local list id
+  local list on id
   list=$(xcrun simctl list devices available | grep -E "^ +${DEVICE:-iPhone}" || true)
-  id=$( (grep Booted <<<"$list"; echo "$list") | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+  on=$(grep Booted <<<"$list" || true)
+  id=$(grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' <<<"$on"$'\n'"$list" | sed -n 1p || true)
   [[ -n "$id" ]] || { echo "No iPhone simulator found. In Xcode, open Settings, then Components, and get iOS." >&2; exit 1; }
   xcrun simctl bootstatus "$id" -b >&2
   echo "$id"
