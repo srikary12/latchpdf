@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import PDFKit
 
 /// A made-up photo: soft shapes with some grain, so it compresses like a real one.
@@ -7,10 +7,10 @@ func picture(_ w: Int, _ h: Int, gray: Bool = false, alpha: Bool = false, cmyk: 
     let info: CGImageAlphaInfo = cmyk || gray ? .none : alpha ? .premultipliedLast : .noneSkipLast
     let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info.rawValue)!
     let W = CGFloat(w), H = CGFloat(h)
-    if !alpha { c.setFillColor(gray ? NSColor(white: 0.9, alpha: 1).cgColor : NSColor(srgbRed: 0.55, green: 0.75, blue: 0.9, alpha: 1).cgColor); c.fill(CGRect(x: 0, y: 0, width: w, height: h)) }
-    c.setFillColor(gray ? NSColor(white: 0.2, alpha: 1).cgColor : NSColor(srgbRed: 0.8, green: 0.25, blue: 0.15, alpha: 1).cgColor)
+    if !alpha { c.setFillColor(gray ? rgb(0.9, 0.9, 0.9) : rgb(0.55, 0.75, 0.9)); c.fill(CGRect(x: 0, y: 0, width: w, height: h)) }
+    c.setFillColor(gray ? rgb(0.2, 0.2, 0.2) : rgb(0.8, 0.25, 0.15))
     c.fillEllipse(in: CGRect(x: W * 0.1, y: H * 0.2, width: W * 0.4, height: H * 0.6))
-    c.setFillColor(gray ? NSColor(white: 0.5, alpha: 1).cgColor : NSColor(srgbRed: 0.15, green: 0.5, blue: 0.2, alpha: 1).cgColor)
+    c.setFillColor(gray ? rgb(0.5, 0.5, 0.5) : rgb(0.15, 0.5, 0.2))
     c.fill(CGRect(x: W * 0.55, y: H * 0.1, width: W * 0.35, height: H * 0.5))
     var seed: UInt32 = 7
     let p = c.data!.assumingMemoryBound(to: UInt8.self), n = cmyk || !gray ? 4 : 1
@@ -36,9 +36,8 @@ func pdf(_ pages: [(CGImage, CGRect)]) -> Data {
     let c = CGContext(consumer: CGDataConsumer(data: d)!, mediaBox: &r, nil)!
     for (i, p) in pages.enumerated() {
         c.beginPDFPage(nil)
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
-        ("Page number \(i + 1)" as NSString).draw(at: CGPoint(x: 60, y: 740), withAttributes: [.font: NSFont.systemFont(ofSize: 20)])
-        c.setFillColor(NSColor(srgbRed: 0.95, green: 0.9, blue: 0.6, alpha: 1).cgColor); c.fill(p.1.insetBy(dx: -10, dy: -10))
+        write("Page number \(i + 1)", at: CGPoint(x: 60, y: 740), size: 20, in: c)
+        c.setFillColor(rgb(0.95, 0.9, 0.6)); c.fill(p.1.insetBy(dx: -10, dy: -10))
         c.draw(p.0, in: p.1)
         c.endPDFPage()
     }
@@ -51,7 +50,7 @@ func drift(_ a: Data, _ b: Data) -> Double {
     func pixels(_ d: Data) -> [UInt8] {
         let doc = CGPDFDocument(CGDataProvider(data: d as CFData)!)!
         let c = CGContext(data: nil, width: 306, height: 396, bitsPerComponent: 8, bytesPerRow: 306 * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-        c.setFillColor(.white); c.fill(CGRect(x: 0, y: 0, width: 306, height: 396)); c.scaleBy(x: 0.5, y: 0.5); c.interpolationQuality = .high
+        c.setFillColor(rgb(1, 1, 1)); c.fill(CGRect(x: 0, y: 0, width: 306, height: 396)); c.scaleBy(x: 0.5, y: 0.5); c.interpolationQuality = .high
         c.drawPDFPage(doc.page(at: 1)!)
         return Array(UnsafeRawBufferPointer(start: c.data!, count: 306 * 396 * 4))
     }

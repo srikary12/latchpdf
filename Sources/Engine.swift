@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
@@ -50,7 +50,8 @@ struct RGB: Hashable {
     static let red = RGB(r: 0.82, g: 0.1, b: 0.12)
     static let green = RGB(r: 0.05, g: 0.5, b: 0.25)
     static let yellow = RGB(r: 1, g: 0.85, b: 0)
-    var nsColor: NSColor { NSColor(srgbRed: r, green: g, blue: b, alpha: 1) }
+    var cgColor: CGColor { CGColor(srgbRed: r, green: g, blue: b, alpha: 1) }
+    var native: NativeColor { NativeColor(red: r, green: g, blue: b, alpha: 1) }
 }
 
 /// Something the user put on a page. All geometry is in unrotated PDF page coordinates,
@@ -76,8 +77,8 @@ struct Markup: Identifiable, Hashable {
     }
 
     static func attributes(size: CGFloat, color: RGB) -> [NSAttributedString.Key: Any] {
-        [.font: NSFont(name: "Helvetica", size: size) ?? .systemFont(ofSize: size),
-         .foregroundColor: color.nsColor]
+        [.font: NativeFont(name: "Helvetica", size: size) ?? .systemFont(ofSize: size),
+         .foregroundColor: color.native]
     }
 
     static func textSize(_ text: String, size: CGFloat) -> CGSize {
@@ -97,14 +98,14 @@ struct Markup: Identifiable, Hashable {
         defer { ctx.restoreGState() }
         switch kind {
         case .redact, .erase:
-            ctx.setFillColor(kind == .redact ? .black : .white)
+            ctx.setFillColor(gray: kind == .redact ? 0 : 1, alpha: 1)
             ctx.fill(rect)
         case .highlight:
-            ctx.setFillColor(color.nsColor.withAlphaComponent(0.38).cgColor)
+            ctx.setFillColor(color.cgColor.copy(alpha: 0.38)!)
             ctx.fill(rect)
         case .ink:
             guard let first = points.first else { return }
-            ctx.setStrokeColor(color.nsColor.cgColor)
+            ctx.setStrokeColor(color.cgColor)
             ctx.setLineWidth(size)
             ctx.setLineCap(.round)
             ctx.setLineJoin(.round)
@@ -123,12 +124,8 @@ struct Markup: Identifiable, Hashable {
             ctx.draw(image, in: enterUprightBox(ctx))
         case .text:
             let box = enterUprightBox(ctx)
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
             NSAttributedString(string: text, attributes: Self.attributes(size: size, color: color))
-                .draw(with: CGRect(x: box.minX, y: box.minY, width: box.width + 50, height: box.height),
-                      options: [.usesLineFragmentOrigin])
-            NSGraphicsContext.restoreGraphicsState()
+                .draw(in: ctx, box: CGRect(x: box.minX, y: box.minY, width: box.width + 50, height: box.height))
         }
     }
 
@@ -185,7 +182,7 @@ enum PDFEngineError: LocalizedError {
         case .stillLocked: return "This file is still locked."
         case .writeFailed: return "The PDF couldn’t be created."
         case .cantCompress: return "This PDF couldn’t be compressed without changing what’s in it, so nothing was saved."
-        case .passwordCharacters: return "Use only plain English letters, numbers and symbols in the password. macOS can’t reliably protect PDFs with other characters."
+        case .passwordCharacters: return "Use only plain English letters, numbers and symbols in the password. \(Device.system) can’t reliably protect PDFs with other characters."
         case .nothingToSave: return "There are no pages to save."
         }
     }
@@ -198,7 +195,7 @@ private final class MarkupAnnotation: PDFAnnotation {
         self.init(bounds: markup.paintBounds, forType: .stamp, withProperties: nil)
         self.markup = markup
         shouldPrint = true
-        userName = ""   // PDFKit otherwise writes the Mac user's full name into the file
+        userName = ""   // PDFKit otherwise writes the user's full name into the file
     }
     override func draw(with box: PDFDisplayBox, in context: CGContext) {
         guard let markup else { return }
@@ -453,7 +450,7 @@ enum PDFEngine {
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        ctx.setFillColor(.white)
+        ctx.setFillColor(gray: 1, alpha: 1)
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         return ctx
     }

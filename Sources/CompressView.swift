@@ -45,28 +45,12 @@ struct CompressView: View {
     }
 }
 
-func fileSize(_ bytes: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }
-
 private struct CompressOptions: View {
     @EnvironmentObject private var store: Store
     let file: CompressFile
     @FocusState private var typing: Bool
 
-    /// Common upload limits this file is over.
-    private var limits: [Int] {
-        [100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000].filter { $0 < file.data.count }
-    }
-
     private var settings: CompressSettings { store.compressSettings }
-
-    private func words(_ m: CompressSettings.Mode) -> (String, String) {
-        switch m {
-        case .high: return ("High quality", "Sharp enough to print")
-        case .balanced: return ("Balanced", "For email and everyday use")
-        case .small: return ("Small file", "Pictures look softer")
-        case .size: return ("Choose a size", "Fit under an upload limit")
-        }
-    }
 
     var body: some View {
         ScrollView {
@@ -74,8 +58,8 @@ private struct CompressOptions: View {
                 Picker("Compression", selection: $store.compressSettings.mode) {
                     ForEach(CompressSettings.Mode.allCases, id: \.self) { m in
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(words(m).0)
-                            Text(words(m).1).font(.callout).foregroundStyle(.secondary)
+                            Text(m.title)
+                            Text(m.detail).font(.callout).foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 3).tag(m)
                     }
@@ -90,7 +74,7 @@ private struct CompressOptions: View {
         }
         .onChange(of: settings.mode) {
             guard settings.mode == .size else { return }
-            if settings.number.isEmpty { store.compressSettings.fill(limits.last ?? max(1000, file.data.count / 2)) }
+            if settings.number.isEmpty { store.compressSettings.fill(file.limits.last ?? max(1000, file.data.count / 2)) }
             typing = true
         }
         // Wait for a pause in typing, so "1" isn't tried on the way to "150".
@@ -113,8 +97,8 @@ private struct CompressOptions: View {
                 }
                 .labelsHidden().fixedSize()
             }
-            if !limits.isEmpty {
-                Menu("Common Limits") { ForEach(limits, id: \.self) { l in Button(fileSize(l)) { store.compressSettings.fill(l) } } }.fixedSize()
+            if !file.limits.isEmpty {
+                Menu("Common Limits") { ForEach(file.limits, id: \.self) { l in Button(fileSize(l)) { store.compressSettings.fill(l) } } }.fixedSize()
             }
             if settings.target == nil { Text("Enter a size, such as 500 KB or 2 MB.").font(.callout).foregroundStyle(.secondary) }
         }
@@ -129,9 +113,9 @@ private struct CompressOptions: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(fileSize(r.data.count)).font(.title.weight(.semibold)).monospacedDigit()
                 if !r.unchanged {
-                    Text("\(saved(r))% smaller than \(fileSize(file.data.count))").foregroundStyle(.secondary)
+                    Text("\(done.percentSmaller(than: file))% smaller than \(fileSize(file.data.count))").foregroundStyle(.secondary)
                 }
-                ForEach(notes(done), id: \.text) { n in
+                ForEach(done.notes(for: file), id: \.text) { n in
                     Label { Text(n.text).fixedSize(horizontal: false, vertical: true) } icon: {
                         Image(systemName: n.warns ? "exclamationmark.triangle.fill" : "info.circle").foregroundStyle(n.warns ? .orange : .secondary)
                     }
@@ -142,24 +126,6 @@ private struct CompressOptions: View {
         }
     }
 
-    private func saved(_ r: CompressionResult) -> Int { max(1, min(99, 100 - r.data.count * 100 / max(1, file.data.count))) }
-
-    private func notes(_ done: CompressedFile) -> [(text: String, warns: Bool)] {
-        let r = done.result
-        var out: [(String, Bool)] = []
-        if case .target(let size) = done.choice, !r.reachedTarget {
-            out.append(("LatchPDF can’t get this under \(fileSize(size)). This is the smallest it can go while keeping all the text and pages.", true))
-        } else if r.unchanged {
-            if case .target(let size) = done.choice { out.append(("This PDF is already under \(fileSize(size)).", false)) }
-            else { out.append(("This PDF is already compact, so this option can’t make it smaller.", false)) }
-        }
-        if let dpi = r.dpi {
-            out.append(dpi < 90 ? ("Small print in pictures and scans may be hard to read. Check the preview.", true)
-                                : ("Only pictures and scans lose detail. Other text stays sharp.", false))
-        } else if !r.unchanged { out.append(("Nothing looks different. Only unused data was removed.", false)) }
-        if file.compressor.isSigned && !r.unchanged { out.append(("Compressing removes this PDF’s digital signature.", true)) }
-        return out
-    }
 }
 
 /// Flips between the original and the compressed page in the same spot, so differences stand out.

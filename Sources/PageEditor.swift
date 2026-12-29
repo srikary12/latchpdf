@@ -264,14 +264,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
     private func placeSignature(at p: CGPoint) {
         guard let page else { return }
         guard let signature else { needsSignature(); return }
-        let page0 = page.displaySize
-        // About the size of a pen signature, but never larger than a third of a small page.
-        var w = min(160, page0.width / 3), h = w / signature.aspect
-        if h > 70 { h = 70; w = h * signature.aspect }
-        let d = p.applying(page.pageToDisplay)
-        let x = min(max(d.x - w / 2, 0), page0.width - w), y = min(max(d.y - h / 2, 0), page0.height - h)
-        let m = Markup(kind: .signature, rect: CGRect(x: x, y: y, width: w, height: h).applying(page.pageToDisplay.inverted()),
-                       rotation: page.rotation, signature: signature)
+        let m = page.placing(signature, at: p.applying(page.pageToDisplay))
         commit(page.markups + [m])
         signed(m.id)
     }

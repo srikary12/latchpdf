@@ -17,7 +17,7 @@ jobs:
   mac:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +50,13 @@ jobs:
           sleep 10
           kill -0 $app
           kill $app
+      # Only here, because each extra Mac can mean a long wait.
+      - name: Build the iPhone app
+        if: matrix.runner == 'macos-26'
+        run: ./iphone.sh build
+      - name: Run the tests on a simulated iPhone
+        if: matrix.runner == 'macos-26'
+        run: ./iphone.sh test
 
   # Packages the download once, then opens that same file on other Macs, as people would.
   package:

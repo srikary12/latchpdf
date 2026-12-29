@@ -49,6 +49,12 @@ To update, quit LatchPDF, then run `git pull && make install`. To remove it, run
     make dmg     # packages a download, see docs/RELEASING.md
     make appstore # packages it for the Mac App Store, see docs/APPSTORE.md
 
+    make iphone      # opens the iPhone app in the simulator
+    make test-iphone # runs the same engine tests on a simulated iPhone
+
+The iPhone app is in `iPhone/` and isn't released yet. It has its own screens and shares the engine in `Sources/`. It needs
+Xcode with its iOS platform, and runs on iOS 18 or later.
+
 To check the app by hand, follow [docs/TESTING.md](docs/TESTING.md).
 
 `main` is protected, so changes go through a pull request. Each one is built and tested automatically on

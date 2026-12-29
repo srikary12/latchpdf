@@ -31,7 +31,7 @@ enum SigningError: LocalizedError {
         case .unsupportedKey: return "This certificate’s key type can’t be used for signing PDFs."
         case .failed(let m): return "Signing didn’t work: \(m)"
         case .file(let m): return m
-        case .needsNewerMac: return "Post-quantum signing needs macOS 26 or later."
+        case .needsNewerMac: return "Post-quantum signing needs \(Device.system) 26 or later."
         case .badCertificate: return "This certificate couldn’t be read."
         }
     }
@@ -68,7 +68,7 @@ struct Signer {
             }
             return s as Data
         }
-        // Include the issuers this Mac knows about, so others can check the chain.
+        // Include the issuers this device knows about, so others can check the chain.
         var trust: SecTrust?
         if SecTrustCreateWithCertificates(cert, SecPolicyCreateBasicX509(), &trust) == errSecSuccess, let trust {
             SecTrustSetNetworkFetchAllowed(trust, false)

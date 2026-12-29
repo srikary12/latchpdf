@@ -1,0 +1,278 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CF6CD3125E7CED8D2492AE06 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = B91C7063A5D4FB6B994C5399 /* Platform.swift */; };
+		C5A1B4852D69BB195412BDB7 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A291439512B2867CA612A4 /* Models.swift */; };
+		1778D3779A87C2585B5A36DD /* Wording.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0FE7D950513B1BFCF5E2FB /* Wording.swift */; };
+		2BF6ADCB740DFBAD05681AD1 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 280BCC55468B50C3AC7D017B /* Engine.swift */; };
+		180C23431A32670E3E34EE4D /* Signature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6183DA9FEB060BED04E1BB57 /* Signature.swift */; };
+		09D2A60355586C9664D4D503 /* DER.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03673FA645E5BE18ADB2085D /* DER.swift */; };
+		FF585FD3C57042D15C3B89EF /* PDFFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 493381870016D5A95FC88CE7 /* PDFFile.swift */; };
+		753BF195235A1D891CE62B7D /* DigitalSigning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78F2B69AFB9DC074AC8B7E6D /* DigitalSigning.swift */; };
+		BC80428FAF0F7E4B45DEC72A /* DigitalVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C46A8B9742C28F26E8B8E83 /* DigitalVerifier.swift */; };
+		82CC077F60391B08F4D7FF15 /* Identities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9675FAD858862612196E68A9 /* Identities.swift */; };
+		027A544DCE991324C1C39703 /* Compressor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14B3ED5008E719B2D345661 /* Compressor.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B91C7063A5D4FB6B994C5399 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		F3A291439512B2867CA612A4 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		BA0FE7D950513B1BFCF5E2FB /* Wording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wording.swift; sourceTree = "<group>"; };
+		280BCC55468B50C3AC7D017B /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		6183DA9FEB060BED04E1BB57 /* Signature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signature.swift; sourceTree = "<group>"; };
+		03673FA645E5BE18ADB2085D /* DER.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DER.swift; sourceTree = "<group>"; };
+		493381870016D5A95FC88CE7 /* PDFFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFFile.swift; sourceTree = "<group>"; };
+		78F2B69AFB9DC074AC8B7E6D /* DigitalSigning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalSigning.swift; sourceTree = "<group>"; };
+		9C46A8B9742C28F26E8B8E83 /* DigitalVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalVerifier.swift; sourceTree = "<group>"; };
+		9675FAD858862612196E68A9 /* Identities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identities.swift; sourceTree = "<group>"; };
+		A14B3ED5008E719B2D345661 /* Compressor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compressor.swift; sourceTree = "<group>"; };
+		F5BF48AA40CAD7891EB709FC /* LatchPDF.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LatchPDF.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		707A1B8AA6F495C9BF6658C2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		D2A57DC1D883FD21FB995169 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				D2A57DC1D883FD21FB995169 /* App */,
+				9E81E7B963C71363E2FB3EEF /* Shared with the Mac */,
+				707A1B8AA6F495C9BF6658C2 /* Info.plist */,
+				86024CAD1E83101D97359D73 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9E81E7B963C71363E2FB3EEF /* Shared with the Mac */ = {
+			isa = PBXGroup;
+			children = (
+				B91C7063A5D4FB6B994C5399 /* Platform.swift */,
+				F3A291439512B2867CA612A4 /* Models.swift */,
+				BA0FE7D950513B1BFCF5E2FB /* Wording.swift */,
+				280BCC55468B50C3AC7D017B /* Engine.swift */,
+				6183DA9FEB060BED04E1BB57 /* Signature.swift */,
+				03673FA645E5BE18ADB2085D /* DER.swift */,
+				493381870016D5A95FC88CE7 /* PDFFile.swift */,
+				78F2B69AFB9DC074AC8B7E6D /* DigitalSigning.swift */,
+				9C46A8B9742C28F26E8B8E83 /* DigitalVerifier.swift */,
+				9675FAD858862612196E68A9 /* Identities.swift */,
+				A14B3ED5008E719B2D345661 /* Compressor.swift */,
+			);
+			name = "Shared with the Mac";
+			path = ../Sources;
+			sourceTree = "<group>";
+		};
+		86024CAD1E83101D97359D73 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F5BF48AA40CAD7891EB709FC /* LatchPDF.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* LatchPDF */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3924E3C1E0DDDD7543E38FA6 /* Build configuration list for PBXNativeTarget "LatchPDF" */;
+			buildPhases = (
+				F2AB5FB218DA8B84623F4557 /* Sources */,
+				4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */,
+				55B558C7EF820E6E00E5993B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D2A57DC1D883FD21FB995169 /* App */,
+			);
+			name = LatchPDF;
+			productName = LatchPDF;
+			productReference = F5BF48AA40CAD7891EB709FC /* LatchPDF.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = 6E62AB34086239FFEB2D0044 /* Build configuration list for PBXProject "LatchPDF" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			productRefGroup = 86024CAD1E83101D97359D73 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42AEFBAE01D2DFD981F7DA7D /* LatchPDF */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		55B558C7EF820E6E00E5993B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F2AB5FB218DA8B84623F4557 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF6CD3125E7CED8D2492AE06 /* Platform.swift in Sources */,
+				C5A1B4852D69BB195412BDB7 /* Models.swift in Sources */,
+				1778D3779A87C2585B5A36DD /* Wording.swift in Sources */,
+				2BF6ADCB740DFBAD05681AD1 /* Engine.swift in Sources */,
+				180C23431A32670E3E34EE4D /* Signature.swift in Sources */,
+				09D2A60355586C9664D4D503 /* DER.swift in Sources */,
+				FF585FD3C57042D15C3B89EF /* PDFFile.swift in Sources */,
+				753BF195235A1D891CE62B7D /* DigitalSigning.swift in Sources */,
+				BC80428FAF0F7E4B45DEC72A /* DigitalVerifier.swift in Sources */,
+				82CC077F60391B08F4D7FF15 /* Identities.swift in Sources */,
+				027A544DCE991324C1C39703 /* Compressor.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		59233E4D684FB5A1A72525B8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8D5ED1041709BB7FC1DE2B10 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		D8579749783A718541606A67 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R5F5PYZ879;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = LatchPDF;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.latchpdf.app;
+				PRODUCT_NAME = LatchPDF;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		553194FECB7E1C4EBBAFB6CE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R5F5PYZ879;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = LatchPDF;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.latchpdf.app;
+				PRODUCT_NAME = LatchPDF;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		6E62AB34086239FFEB2D0044 /* Build configuration list for PBXProject "LatchPDF" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59233E4D684FB5A1A72525B8 /* Debug */,
+				8D5ED1041709BB7FC1DE2B10 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3924E3C1E0DDDD7543E38FA6 /* Build configuration list for PBXNativeTarget "LatchPDF" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D8579749783A718541606A67 /* Debug */,
+				553194FECB7E1C4EBBAFB6CE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

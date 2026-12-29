@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import PDFKit
 
 var failures = 0
@@ -13,8 +13,7 @@ func sample(_ texts: [String], origin: CGPoint = .zero, rotation: Int = 0) -> PD
     let c = CGContext(consumer: CGDataConsumer(data: d)!, mediaBox: &r, nil)!
     for t in texts {
         c.beginPDFPage(nil)
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
-        (t as NSString).draw(at: CGPoint(x: r.minX + 50, y: r.minY + 400), withAttributes: [.font: NSFont.systemFont(ofSize: 24)])
+        write(t, at: CGPoint(x: r.minX + 50, y: r.minY + 400), size: 24, in: c)
         c.endPDFPage()
     }
     c.closePDF()
@@ -29,17 +28,15 @@ func texts(_ data: Data) -> [String] {
 }
 /// Pixel at a point in display space (origin bottom-left) of a rendered page.
 func pixel(_ img: CGImage, _ x: CGFloat, _ y: CGFloat, _ size: CGSize) -> (Int, Int, Int) {
-    let rep = NSBitmapImageRep(cgImage: img)
-    let c = rep.colorAt(x: Int(x / size.width * CGFloat(img.width)), y: Int((1 - y / size.height) * CGFloat(img.height)))!.usingColorSpace(.sRGB)!
-    return (Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+    Pixels(img).color(Int(x / size.width * CGFloat(img.width)), Int((1 - y / size.height) * CGFloat(img.height)))
 }
 func dark(_ p: (Int, Int, Int)) -> Bool { p.0 < 60 && p.1 < 60 && p.2 < 60 }
 func white(_ p: (Int, Int, Int)) -> Bool { p.0 > 235 && p.1 > 235 && p.2 > 235 }
 func difference(_ a: CGImage, _ b: CGImage) -> Double {
     guard a.width == b.width, a.height == b.height else { return 1 }
-    let x = NSBitmapImageRep(cgImage: a), y = NSBitmapImageRep(cgImage: b); var n = 0, bad = 0
+    let x = Pixels(a), y = Pixels(b); var n = 0, bad = 0
     for i in stride(from: 0, to: a.width, by: 3) { for j in stride(from: 0, to: a.height, by: 3) {
-        n += 1; if abs(x.colorAt(x: i, y: j)!.brightnessComponent - y.colorAt(x: i, y: j)!.brightnessComponent) > 0.35 { bad += 1 } } }
+        n += 1; if abs(x.brightness(i, j) - y.brightness(i, j)) > 0.35 { bad += 1 } } }
     return Double(bad) / Double(n)
 }
 
@@ -108,7 +105,7 @@ for rot in [0, 90, 180, 270] {
     check("\(rot)°: saved file matches preview", difference(preview, after) < 0.0005, "\(difference(preview, after))")
     let hl = pixel(after, 240, 220, s)
     check("\(rot)°: ink and highlight where drawn", dark(pixel(after, 130, 250, s)) && hl.0 > 235 && hl.2 < 200, "\(pixel(after, 130, 250, s)) \(hl)")
-    try NSBitmapImageRep(cgImage: after).representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent("rot\(rot).png"))
+    try SignatureMaker.png(after)!.write(to: out.appendingPathComponent("rot\(rot).png"))
 
     // Redact: cover the word SECRET in page space.
     var r = PDFEngine.pages(of: f)[0]
@@ -129,16 +126,16 @@ let ink = SignatureMaker.drawn(strokes, width: 3, color: .blue, pad: CGSize(widt
 check("drawn signature trimmed to its ink", abs(Double(ink.width) - 206 * 4) < 40 && ink.height < 100 * 4, "\(ink.width)x\(ink.height)")
 check("empty drawing and blank name give nothing", SignatureMaker.drawn([], width: 3, color: .black, pad: CGSize(width: 9, height: 9)) == nil && SignatureMaker.typed("  ", font: "Helvetica", color: .black) == nil)
 for f in SignatureMaker.fonts { check("typed in \(f)", SignatureMaker.typed("Asha Fernandes", font: f, color: .black).map { $0.width > $0.height } ?? false) }
-func alpha(_ i: CGImage, _ x: Int, _ y: Int) -> CGFloat { NSBitmapImageRep(cgImage: i).colorAt(x: x, y: y)!.alphaComponent }
+func alpha(_ i: CGImage, _ x: Int, _ y: Int) -> CGFloat { Pixels(i).alpha(x, y) }
 func paper(_ gray: CGFloat, _ draw: (CGContext) -> Void) -> Data {
     let c = CGContext(data: nil, width: 800, height: 400, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    c.setFillColor(NSColor(srgbRed: gray, green: gray, blue: gray, alpha: 1).cgColor); c.fill(CGRect(x: 0, y: 0, width: 800, height: 400)); draw(c)
+    c.setFillColor(rgb(gray, gray, gray)); c.fill(CGRect(x: 0, y: 0, width: 800, height: 400)); draw(c)
     return SignatureMaker.png(c.makeImage()!)!
 }
 // Greyish paper with a soft shadow and a blue ring drawn on it.
 let photo = paper(0.86) { c in
-    c.setFillColor(NSColor(srgbRed: 0.78, green: 0.78, blue: 0.78, alpha: 1).cgColor); c.fill(CGRect(x: 0, y: 0, width: 300, height: 400))
-    c.setStrokeColor(RGB.blue.nsColor.cgColor); c.setLineWidth(10); c.strokeEllipse(in: CGRect(x: 250, y: 100, width: 300, height: 200))
+    c.setFillColor(rgb(0.78, 0.78, 0.78)); c.fill(CGRect(x: 0, y: 0, width: 300, height: 400))
+    c.setStrokeColor(RGB.blue.cgColor); c.setLineWidth(10); c.strokeEllipse(in: CGRect(x: 250, y: 100, width: 300, height: 200))
 }
 if let lifted = SignatureMaker.imported(photo) {
     check("photo: paper and shadow removed, ink kept", abs(lifted.width - 318) < 12 && alpha(lifted, lifted.width / 2, lifted.height / 2) == 0 && alpha(lifted, 9, lifted.height / 2) > 0.95, "\(lifted.width)x\(lifted.height)")
@@ -211,8 +208,22 @@ let sealed = try SourceFile(name: "s", url: nil, colorIndex: 0, data: DigitalSig
 check("untouched signed file keeps its signature", !sp.losesSignatures && sp.untouchedData.map { DigitalVerifier.check($0) }?.first?.integrity == .intact)
 check("changed signed file warns", Array(sp.prefix(1)).losesSignatures)
 
+print("Placing a signature")
+func placed(_ w: CGFloat, _ h: CGFloat, turned: Int = 0) -> (share: CGFloat, inside: Bool, aspect: CGFloat) {
+    let doc = PDFDocument(), blank = PDFPage(); blank.setBounds(CGRect(x: 0, y: 0, width: w, height: h), for: .mediaBox); doc.insert(blank, at: 0)
+    var p = PDFEngine.pages(of: file(doc))[0]; p.extraRotation = turned
+    let s = p.displaySize, r = p.placing(ell, at: CGPoint(x: s.width - 1, y: 1)).rect.applying(p.pageToDisplay)
+    return (r.width / s.width, CGRect(origin: .zero, size: s).insetBy(dx: -0.5, dy: -0.5).contains(r), r.width / r.height)
+}
+let onA4 = placed(595, 842), onScan = placed(1700, 2400), onSmall = placed(200, 300), onTurned = placed(1700, 2400, turned: 90)
+check("a signature is a usual size on an ordinary page", (0.15...0.34).contains(onA4.share), "\(onA4.share)")
+check("it isn't tiny on a scan with huge pages", abs(onScan.share - onA4.share) < 0.05, "\(onScan.share) and \(onA4.share)")
+check("it isn't more than a third of a small page", onSmall.share <= 0.334, "\(onSmall.share)")
+check("placed at the edge, it stays on the page", [onA4, onScan, onSmall, onTurned].allSatisfy(\.inside))
+check("it keeps its proportions", [onA4, onScan, onSmall, onTurned].allSatisfy { abs($0.aspect - ell.aspect) < 0.01 })
+
 print("Images")
-let img = NSBitmapImageRep(cgImage: PDFEngine.render(pb[1], maxSide: 2400)!).representation(using: .png, properties: [:])!
+let img = SignatureMaker.png(PDFEngine.render(pb[1], maxSide: 2400)!)!
 let idoc = try PDFEngine.documentFromImage(img)
 let ib = idoc.page(at: 0)!.bounds(for: .mediaBox)
 check("photo becomes a page within A4", idoc.pageCount == 1 && ib.width <= 595.5 && ib.height <= 842.5, "\(ib)")
